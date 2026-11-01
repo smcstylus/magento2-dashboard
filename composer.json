@@ -1,0 +1,81 @@
+{
+    "name": "smcstylus/module-dashboard",
+    "description": "SMCstylus Dashboard (Magento 2) – a modern admin dashboard that replaces the standard one: everything it showed plus monthly target, insights, order flow, sales map, critical stock, buying hours, live activity and store health, with five themes, per-user settings, display currency and permissions per card.",
+    "type": "magento2-module",
+    "version": "1.0.0",
+    "license": "MIT",
+    "require": {
+        "php": "~8.1.0||~8.2.0",
+        "magento/framework": "*",
+        "magento/module-backend": "*",
+        "magento/module-sales": "*",
+        "magento/module-search": "*",
+        "magento/module-reports": "*",
+        "smcstylus/module-main-core": ">=1.20.3"
+    },
+    "autoload": {
+        "files": [
+            "registration.php"
+        ],
+        "psr-4": {
+            "SMCstylus\\Dashboard\\": ""
+        }
+    },
+    "authors": [
+        {
+            "name": "Mihai Calin Simion",
+            "email": "simion.mihai.calin@gmail.com",
+            "homepage": "https://smcstylus.com",
+            "role": "Lead Developer"
+        },
+        {
+            "name": "SMCstylus Dev Team",
+            "homepage": "https://www.smcstylus.com/",
+            "role": "Maintainer"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/smcstylus/magento2-dashboard/issues",
+        "source": "https://github.com/smcstylus/magento2-dashboard"
+    },
+    "homepage": "https://github.com/smcstylus/magento2-dashboard",
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "extra": {
+        "map": [
+            [
+                "*",
+                "SMCstylus/Dashboard"
+            ]
+        ],
+        "smcstylus": {
+            "icon_class": "ri-dashboard-3-line",
+            "menu_group": "other",
+            "urls": {
+                "repository": "https://github.com/smcstylus/magento2-dashboard",
+                "docs": "https://github.com/smcstylus/magento2-dashboard#readme",
+                "changelog": "https://github.com/smcstylus/magento2-dashboard/blob/main/CHANGELOG.md"
+            },
+            "release_date": "2026-11-01",
+            "magento": {
+                "min": "2.4.6",
+                "maxTested": "2.4.6-p15"
+            },
+            "php": {
+                "min": "8.1",
+                "maxTested": "8.1"
+            },
+            "requires": [
+                "SMCstylus_MainCore>=1.20.3"
+            ],
+            "keywords": [
+                "magento2",
+                "dashboard",
+                "admin",
+                "analytics",
+                "reports",
+                "smcstylus"
+            ]
+        }
+    }
+}

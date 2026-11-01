@@ -1,0 +1,47 @@
+<?php
+/**
+ * SMCstylus_Dashboard – Dashboard page.
+ *
+ * Server-renders the frame and one skeleton per allowed card; the dashboard script fills them.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-dashboard
+ */
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use SMCstylus\Dashboard\Block\Adminhtml\Page;
+
+/** @var Page $block */
+/** @var Escaper $escaper */
+$prefs = $block->userPrefs();
+$cards = $block->allowedCards();
+$details = array_values(array_intersect(['orders', 'products', 'customers', 'search'], $cards));
+$tiles = array_values(array_diff($cards, ['orders', 'products', 'customers', 'search', 'other']));
+if ($details) {
+    array_splice($tiles, (int)array_search('stock', array_merge($tiles, ['stock']), true), 0, ['details']);
+}
+?>
+<div class="smcd" data-role="smc-dashboard"
+     data-theme="<?= $escaper->escapeHtmlAttr($prefs['theme']) ?>"
+     data-layout="<?= $escaper->escapeHtmlAttr($prefs['layout']) ?>"
+     data-calm="<?= $prefs['animations'] ? '0' : '1' ?>">
+    <div class="smcd-top" data-role="top"></div>
+    <?php if (!$cards): ?>
+        <p class="smcd-empty-all" data-role="no-cards"></p>
+    <?php endif; ?>
+    <div class="smcd-bento" data-role="bento">
+        <?php foreach ($tiles as $i => $code): ?>
+            <section class="smcd-t smcd-<?= $escaper->escapeHtmlAttr($code) ?>" data-card="<?= $escaper->escapeHtmlAttr($code) ?>"
+                     <?= $code === 'details' ? 'data-tabs="' . $escaper->escapeHtmlAttr(implode(',', $details)) . '"' : '' ?>
+                     style="--i:<?= (int)$i ?>">
+                <div class="smcd-skel"><i></i><i></i><i></i></div>
+            </section>
+        <?php endforeach; ?>
+    </div>
+</div>
+<script type="text/x-magento-init">
+    {"[data-role=smc-dashboard]": {"SMCstylus_Dashboard/js/dashboard": <?= /* @noEscape */ $block->configJson() ?>}}
+</script>

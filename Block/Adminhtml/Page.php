@@ -1,0 +1,303 @@
+<?php
+/**
+ * SMCstylus_Dashboard – Dashboard page block.
+ *
+ * Builds the configuration the dashboard script starts from: endpoints, the user's settings, stores,
+ * currencies, the cards this user may see and the interface texts.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-dashboard
+ */
+declare(strict_types=1);
+
+namespace SMCstylus\Dashboard\Block\Adminhtml;
+
+use Magento\Backend\Block\Template;
+use Magento\Backend\Block\Template\Context;
+use Magento\Backend\Model\Auth\Session as AuthSession;
+use Magento\Backend\ViewModel\ChartDisabled;
+use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\FlagManager;
+use Magento\Framework\Locale\ResolverInterface;
+use Magento\Framework\Module\Manager as ModuleManager;
+use Magento\Framework\Serialize\Serializer\Json;
+use SMCstylus\Dashboard\Model\Card\CardPool;
+use SMCstylus\Dashboard\Model\Card\Codes;
+use SMCstylus\Dashboard\Model\Config;
+use SMCstylus\Dashboard\Model\Prefs;
+use SMCstylus\Dashboard\Model\Query\StoreScope;
+
+class Page extends Template
+{
+    private const LAST_RUN_FLAG = 'smcstylus_dashboard_last_run';
+
+    /** @var ChartDisabled */
+    private ChartDisabled $chartDisabled;
+
+    /** @var Prefs */
+    private Prefs $prefs;
+
+    /** @var StoreScope */
+    private StoreScope $storeScope;
+
+    /** @var CardPool */
+    private CardPool $cardPool;
+
+    /** @var Config */
+    private Config $config;
+
+    /** @var FlagManager */
+    private FlagManager $flags;
+
+    /** @var ResolverInterface */
+    private ResolverInterface $localeResolver;
+
+    /** @var Json */
+    private Json $json;
+
+    /** @var AuthSession */
+    private AuthSession $authSession;
+
+    /** @var ResourceConnection */
+    private ResourceConnection $resourceConnection;
+
+    /** @var ModuleManager */
+    private ModuleManager $moduleManager;
+
+    /**
+     * @param Context $context
+     * @param ChartDisabled $chartDisabled
+     * @param Prefs $prefs
+     * @param StoreScope $storeScope
+     * @param CardPool $cardPool
+     * @param Config $config
+     * @param FlagManager $flags
+     * @param ResolverInterface $localeResolver
+     * @param Json $json
+     * @param AuthSession $authSession
+     * @param ResourceConnection $resourceConnection
+     * @param ModuleManager $moduleManager
+     * @param array $data
+     */
+    public function __construct(
+        Context $context,
+        ChartDisabled $chartDisabled,
+        Prefs $prefs,
+        StoreScope $storeScope,
+        CardPool $cardPool,
+        Config $config,
+        FlagManager $flags,
+        ResolverInterface $localeResolver,
+        Json $json,
+        AuthSession $authSession,
+        ResourceConnection $resourceConnection,
+        ModuleManager $moduleManager,
+        array $data = []
+    ) {
+        parent::__construct($context, $data);
+        $this->chartDisabled = $chartDisabled;
+        $this->prefs = $prefs;
+        $this->storeScope = $storeScope;
+        $this->cardPool = $cardPool;
+        $this->config = $config;
+        $this->flags = $flags;
+        $this->localeResolver = $localeResolver;
+        $this->json = $json;
+        $this->authSession = $authSession;
+        $this->resourceConnection = $resourceConnection;
+        $this->moduleManager = $moduleManager;
+    }
+
+    /**
+     * Magento's "Enable Charts" setting.
+     */
+    public function chartsEnabled(): bool
+    {
+        return $this->chartDisabled->isChartEnabled();
+    }
+
+    /**
+     * Where to switch charts on.
+     */
+    public function chartsConfigUrl(): string
+    {
+        return $this->chartDisabled->getConfigUrl();
+    }
+
+    /**
+     * Link to Adobe Advanced Reporting, only when the module is enabled, the subscription is on and the user may open it.
+     */
+    public function analyticsUrl(): ?string
+    {
+        return $this->moduleManager->isEnabled('Magento_Analytics') && $this->_authorization->isAllowed('Magento_Analytics::analytics')
+            && $this->_scopeConfig->isSetFlag('analytics/subscription/enabled')
+            ? $this->getUrl('analytics/reports/show') : null;
+    }
+
+    /**
+     * Settings of the current admin user (theme and layout are applied server-side to avoid a flash).
+     */
+    public function userPrefs(): array
+    {
+        return $this->prefs->get((int)$this->getUser()->getId());
+    }
+
+    /**
+     * Card codes this user may see, in page order.
+     *
+     * @return string[]
+     */
+    public function allowedCards(): array
+    {
+        $codes = array_map(static fn($card) => $card->code(), $this->cardPool->allowed());
+        if ($this->_authorization->isAllowed('SMCstylus_Dashboard::card_other')) {
+            $codes[] = 'other';
+        }
+        return array_values(array_intersect(Codes::ALL, $codes));
+    }
+
+    /**
+     * Everything the dashboard script needs, as JSON for x-magento-init.
+     */
+    public function configJson(): string
+    {
+        $prefs = $this->userPrefs();
+        $last = $this->flags->getFlagData(self::LAST_RUN_FLAG);
+        $user = $this->getUser();
+        return $this->json->serialize([
+            'urls' => [
+                'card' => $this->getUrl('smcdashboard/card/load'),
+                'prefs' => $this->getUrl('smcdashboard/prefs/save'),
+                'rebuild' => $this->getUrl('smcdashboard/card/rebuild'),
+                'settings' => $this->getUrl('adminhtml/system_config/edit', ['section' => 'smc_dashboard']),
+                'charts' => $this->chartsConfigUrl(),
+                'analytics' => $this->analyticsUrl(),
+                'dots' => $this->getViewFileUrl('SMCstylus_Dashboard::js/world-dots.json'),
+            ],
+            'formKey' => $this->formKey->getFormKey(),
+            'prefs' => $prefs,
+            'cards' => $this->allowedCards(),
+            'canRebuild' => $this->_authorization->isAllowed('SMCstylus_Dashboard::rebuild'),
+            'chartsEnabled' => $this->chartsEnabled(),
+            'stores' => $this->storeScope->stores(),
+            'storeSelector' => $this->storeScope->selectorMode(),
+            'currencies' => $this->storeScope->currencies(),
+            'livePoll' => $this->config->getLivePollSeconds(),
+            'lastRun' => $last ? gmdate('c', (int)$last) : null,
+            'lastOrderAt' => $this->lastOrderAt(),
+            'locale' => str_replace('_', '-', $this->localeResolver->getLocale()),
+            'timezone' => $this->storeScope->timezone()->getName(),
+            'user' => (string)$user->getFirstName(),
+            'strings' => $this->strings(),
+        ]);
+    }
+
+    /**
+     * Time of the newest order (ISO UTC), to explain an empty period.
+     */
+    private function lastOrderAt(): ?string
+    {
+        $db = $this->resourceConnection->getConnection();
+        $at = $db->fetchOne($db->select()->from($this->resourceConnection->getTableName('sales_order'), ['MAX(created_at)'])
+            ->where('store_id IS NOT NULL'));
+        return $at ? gmdate('c', strtotime($at . ' UTC')) : null;
+    }
+
+    /**
+     * @return \Magento\User\Model\User
+     */
+    private function getUser()
+    {
+        return $this->authSession->getUser();
+    }
+
+    /**
+     * Interface texts, translated on the server (%1, %2 … are filled in by the script).
+     *
+     * @return array<string, string>
+     */
+    private function strings(): array
+    {
+        $s = [
+            'morning' => 'Good morning, %1', 'afternoon' => 'Good afternoon, %1', 'evening' => 'Good evening, %1',
+            'subline' => '%1 · %2 stores · amounts in %3',
+            'p_24h' => '24h', 'p_7d' => '7 days', 'p_1m' => '30 days', 'p_1y' => '1 year', 'p_2y' => '2 years',
+            'all_stores' => 'All stores', 'store' => 'Store', 'currency' => 'Currency',
+            'recalculate' => 'Recalculate', 'updated' => 'Updated %1', 'never' => 'not calculated yet',
+            'customise' => 'Customise', 'close' => 'Close', 'reports' => 'Advanced Reporting',
+            'theme' => 'Theme', 'display' => 'Display', 'behaviour' => 'Behaviour', 'cards_shown' => 'Cards shown',
+            't_aurora' => 'Aurora', 't_aurora_d' => 'glass, dark', 't_vision' => 'Vision', 't_vision_d' => 'glass, light',
+            't_mono' => 'Mono', 't_mono_d' => 'black and lime', 't_classic' => 'Classic', 't_classic_d' => 'like Magento',
+            't_clear' => 'Clear', 't_clear_d' => 'light, high contrast',
+            'frame' => 'In the Magento frame', 'full' => 'Full screen', 'menu' => 'Magento menu',
+            'animations' => 'Animations', 'live_refresh' => 'Live feed (refreshes by itself)',
+            'loading' => 'Loading…', 'failed' => 'This card could not be loaded.', 'retry' => 'Retry',
+            'denied' => 'You are not allowed to see this card.', 'no_data' => 'No data for this period.',
+            'no_cards' => 'Your role does not allow any dashboard card. Ask an administrator to grant access under System > Permissions > User Roles.',
+            'charts_disabled' => 'Chart is disabled. To enable the chart, open the setting.',
+            'missing_rate' => 'No exchange rate for %1: those amounts are left out.',
+            'vs_previous' => 'vs. previous period', 'previous' => 'Previous period', 'current' => 'Current period',
+            // cards
+            'c_totals' => 'Totals', 'c_sales' => 'Sales', 'c_target' => 'Monthly target', 'c_insights' => 'Worth knowing',
+            'c_kpis' => 'Orders and average order', 'c_flow' => 'Order flow', 'c_map' => 'Where you sell',
+            'c_orders' => 'Last orders', 'c_products' => 'Bestsellers and most viewed', 'c_customers' => 'Customers',
+            'c_search' => 'Search terms', 'c_stock' => 'Critical stock', 'c_hours' => 'When customers buy',
+            'c_live' => 'Now', 'c_health' => 'Store health', 'c_other' => 'From other modules',
+            'lifetime' => 'Lifetime sales', 'since' => 'since %1', 'aov_all' => 'Average order', 'revenue' => 'Revenue',
+            'tax' => 'Tax', 'shipping' => 'Shipping', 'quantity' => 'Quantity', 'orders' => 'Orders', 'aov' => 'Average order',
+            'm_sales' => 'Amounts', 'm_orders' => 'Orders', 'm_aov' => 'Average order',
+            'target_of' => 'you made %1 of %2', 'target_forecast' => 'at this pace you reach %1',
+            'days_left' => '%1 days left', 'no_target' => 'No monthly target set.', 'set_target' => 'Set a target',
+            'stuck_count' => '%1 older than %2 days', 'oldest' => 'oldest: %1 days',
+            'lead_shipment' => 'From order to shipment', 'lead_delivered' => 'From order to delivery',
+            'slowest' => 'slowest stage: %1 · %2 days', 'days_n' => '%1 days',
+            'unknown_country' => 'Unknown country', 'orders_n' => '%1 orders',
+            't_orders' => 'Last orders', 't_bestsellers' => 'Bestsellers', 't_viewed' => 'Most viewed',
+            't_new' => 'New customers', 't_top' => 'Top customers', 't_search' => 'Search terms',
+            'customer' => 'Customer', 'order' => 'Order', 'items' => 'Items', 'status' => 'Status', 'total' => 'Total',
+            'product' => 'Product', 'price' => 'Price', 'value' => 'Value', 'views' => 'Views', 'conversion' => 'Conversion',
+            'guest' => 'Guest', 'recent_terms' => 'Last search terms', 'top_terms' => 'Top search terms',
+            'results' => 'Results', 'uses' => 'Uses', 'created' => 'Created',
+            'no_view_events' => 'Magento records no product views here, so this list is empty. Product views are recorded when report events are enabled (Stores > Configuration > General > Reports).',
+            'stock_count' => '%1 products at or below %2', 'at_zero_visible' => '%1 at zero but still visible',
+            'qty' => 'Qty', 'visible_zero' => 'visible at zero',
+            'peak' => 'Peak: %1 %2:00', 'quiet' => 'quietest: %1 %2:00', 'suggestion' => 'Best time for a newsletter: %1 %2:00',
+            'logged_in' => 'Logged in now', 'active_carts' => 'Active carts', 'orders_today' => 'Orders today',
+            'live' => 'live', 'no_events' => 'Nothing new in the last 24 hours.',
+            'e_order' => 'New order %1 · %2', 'e_customer' => 'New customer: %1', 'e_failed_payment' => 'Canceled before payment: %1 · %2',
+            'e_abandoned_cart' => '%1 abandoned carts · %2', 'e_review' => 'New review: %1 (%2)',
+            'ago_min' => '%1 min ago', 'ago_h' => '%1 h ago', 'ago_d' => '%1 days ago', 'just_now' => 'just now',
+            'h_cron' => 'Cron', 'h_indexers' => 'Indexers', 'h_cache' => 'Cache', 'h_errors_24h' => 'Error reports / 24 h',
+            'h_cron_manager' => 'Cron Manager incidents', 'h_js_guard' => 'JsGuard incidents', 'h_product_feed' => 'Product feed',
+            'h_ok' => 'ok', 'h_invalid' => '%1 invalid', 'h_invalidated' => '%1 to refresh',
+            'i_stuck_orders' => '%1 orders have been in “%2” for more than %3 days.',
+            'i_zero_results' => '%1 searches found nothing, for example: %2.',
+            'i_stock_runs_out' => 'Running out soon: %1.',
+            'i_product_spike' => '%1 sold %2 units, %3% more than the previous period.',
+            'i_abandoned_carts' => '%1 abandoned carts in store %2, worth %3.',
+            'i_open' => 'Open', 'no_insights' => 'Nothing needs your attention right now.',
+            'auto' => 'automatic',
+            'c_money' => 'Money', 'c_catalog' => 'Catalog', 'c_audience' => 'Audience', 'c_todo' => 'To do',
+            'tb_coupons' => 'Coupons', 'tb_refunds' => 'Refunds and cancellations', 'tb_payments' => 'Payment methods',
+            'tb_shipping' => 'Shipping methods', 'tb_groups' => 'Customer groups', 'tb_categories' => 'Top categories',
+            'tb_no_sales' => 'No sales in 90 days', 'tb_reviews' => 'Reviews to approve', 'tb_returning' => 'New vs returning',
+            'tb_newsletter' => 'Newsletter', 'tb_cities' => 'Top cities', 'tb_unshipped' => 'Paid, not shipped', 'tb_returns' => 'Open returns',
+            'coupon' => 'Coupon', 'discount' => 'Discount', 'coupon_totals' => '%1 orders used a coupon (%2 of all) · discounts %3',
+            'refunded' => 'Refunded', 'of_sales' => '%1 of sales', 'creditmemos' => 'Credit memos', 'canceled' => 'Canceled orders',
+            'of_orders' => '%1 of orders', 'method' => 'Method', 'group' => 'Group', 'customers_n' => 'Customers',
+            'category' => 'Category', 'multi_category' => 'A product in several categories counts in each of them.',
+            'no_sales_count' => '%1 products sold nothing in %2 days — the most stock first', 'reviews_count' => '%1 reviews wait for approval',
+            'r_new' => 'New customers', 'r_returning' => 'Returning customers', 'r_guests' => 'Guests',
+            'subscribed' => 'Subscribed', 'new_subscribers' => 'New in this period', 'unsubscribed' => 'Unsubscribed in this period',
+            'city' => 'City', 'unshipped_count' => '%1 paid orders not shipped after 2 days', 'invoiced' => 'Invoiced',
+            'returns_count' => '%1 open returns · oldest %2 days', 'no_rma' => 'Returns appear here when SMCstylus RMA is installed.',
+            'request' => 'Request', 'nothing_todo' => 'Nothing to do here.',
+            'empty_period' => 'No orders in this period. The last order was placed %1.',
+            'show_period' => 'Show %1',
+            'recalc_busy' => 'Recalculation already running', 'unknown_currency' => 'unknown currency',
+        ];
+        return array_map(static fn(string $text) => (string)__($text), $s);
+    }
+}

@@ -1,0 +1,119 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_Dashboard – System Configuration.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-dashboard
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="smc_dashboard" translate="label" sortOrder="350" showInDefault="1" showInWebsite="1">
+            <label>Dashboard</label>
+            <tab>smcstylus</tab>
+            <resource>SMCstylus_Dashboard::config</resource>
+            <group id="general" translate="label" sortOrder="10" showInDefault="1">
+                <label>General</label>
+                <field id="replace" translate="label comment" type="select" sortOrder="10" showInDefault="1" canRestore="1">
+                    <label>Replace the Magento Dashboard</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Yes: the admin start page and the Dashboard menu item open this dashboard. No: the Magento dashboard is back and this one stays under SMCstylus Tools.</comment>
+                </field>
+                <field id="store_selector" translate="label comment" type="select" sortOrder="20" showInDefault="1" canRestore="1">
+                    <label>Store Selector</label>
+                    <source_model>SMCstylus\Dashboard\Model\Config\Source\StoreSelector</source_model>
+                    <comment>Automatic: buttons up to the number below, then a searchable list.</comment>
+                </field>
+                <field id="store_buttons_max" translate="label" type="text" sortOrder="30" showInDefault="1" canRestore="1">
+                    <label>Buttons Up To (store views)</label>
+                    <validate>required-entry validate-digits validate-greater-than-zero</validate>
+                    <depends><field id="store_selector">auto</field></depends>
+                </field>
+                <field id="map_region" translate="label comment" type="select" sortOrder="35" showInDefault="1" canRestore="1">
+                    <label>Map Region</label>
+                    <source_model>SMCstylus\Dashboard\Model\Config\Source\MapRegion</source_model>
+                    <comment>What the sales map shows first. Users can still zoom (mouse wheel) and drag; a double click goes back.</comment>
+                </field>
+                <field id="cache_seconds" translate="label comment" type="text" sortOrder="40" showInDefault="1" canRestore="1">
+                    <label>Card Cache (seconds)</label>
+                    <validate>required-entry validate-digits validate-greater-than-zero</validate>
+                    <comment>How long a card answer is reused. Statistics are recalculated by cron every 15 minutes anyway.</comment>
+                </field>
+            </group>
+            <group id="currency" translate="label" sortOrder="20" showInDefault="1">
+                <label>Currency</label>
+                <field id="default" translate="label comment" type="select" sortOrder="10" showInDefault="1" canRestore="1">
+                    <label>Default Display Currency</label>
+                    <source_model>SMCstylus\Dashboard\Model\Config\Source\Currency</source_model>
+                    <comment>Every amount is converted to this currency at the rate of the order day. Each admin user can pick another one on the dashboard.</comment>
+                </field>
+                <field id="rate_source" translate="label comment" type="select" sortOrder="20" showInDefault="1" canRestore="1">
+                    <label>Exchange Rates From</label>
+                    <source_model>SMCstylus\Dashboard\Model\Config\Source\RateSource</source_model>
+                    <comment>European Central Bank: daily rates with history, fetched once a day. Magento rates: the rates under Stores > Currency Rates, one rate for every day. Manual: the list below.</comment>
+                </field>
+                <field id="manual_rates" translate="label comment" type="textarea" sortOrder="30" showInDefault="1">
+                    <label>Manual Rates (per 1 EUR)</label>
+                    <depends><field id="rate_source">manual</field></depends>
+                    <comment>One currency per line, for example RON=4.9750</comment>
+                </field>
+            </group>
+            <group id="target" translate="label" sortOrder="30" showInDefault="1" showInWebsite="1">
+                <label>Monthly Target</label>
+                <field id="monthly" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="1">
+                    <label>Monthly Sales Target</label>
+                    <validate>validate-number validate-zero-or-greater</validate>
+                    <comment>In the default display currency. Empty: no target. Set it on a website to give that website its own target.</comment>
+                </field>
+            </group>
+            <group id="flow" translate="label" sortOrder="40" showInDefault="1">
+                <label>Order Flow</label>
+                <field id="statuses" translate="label comment" type="multiselect" sortOrder="10" showInDefault="1">
+                    <label>Statuses Shown</label>
+                    <source_model>Magento\Sales\Model\Config\Source\Order\Status</source_model>
+                    <can_be_empty>1</can_be_empty>
+                    <comment>In this order on the dashboard. None selected: every status of the states new, pending payment, payment review, processing and on hold.</comment>
+                </field>
+                <field id="stuck_days" translate="label comment" type="text" sortOrder="20" showInDefault="1" canRestore="1">
+                    <label>Stuck After (days)</label>
+                    <validate>required-entry validate-digits validate-greater-than-zero</validate>
+                    <comment>An order older than this in one of the statuses above counts as stuck.</comment>
+                </field>
+                <field id="stuck_days_by_status" translate="label comment" type="textarea" sortOrder="30" showInDefault="1">
+                    <label>Stuck After, per Status</label>
+                    <comment>One status code per line with its own number of days, for example preparing_products=5</comment>
+                </field>
+                <field id="delivered_status" translate="label comment" type="select" sortOrder="40" showInDefault="1">
+                    <label>Delivered Status</label>
+                    <source_model>SMCstylus\Dashboard\Model\Config\Source\DeliveredStatus</source_model>
+                    <comment>The status that means the parcel arrived. Without it, delivery times stop at the shipment.</comment>
+                </field>
+            </group>
+            <group id="signals" translate="label" sortOrder="50" showInDefault="1">
+                <label>Stock, Carts and Live</label>
+                <field id="low_stock_qty" translate="label" type="text" sortOrder="10" showInDefault="1" canRestore="1">
+                    <label>Critical Stock At or Below</label>
+                    <validate>required-entry validate-number validate-zero-or-greater</validate>
+                </field>
+                <field id="stock_days_warning" translate="label comment" type="text" sortOrder="20" showInDefault="1" canRestore="1">
+                    <label>Warn When Stock Lasts Less Than (days)</label>
+                    <validate>required-entry validate-digits validate-greater-than-zero</validate>
+                    <comment>Based on the units sold in the last 30 days.</comment>
+                </field>
+                <field id="abandoned_cart_minutes" translate="label" type="text" sortOrder="30" showInDefault="1" canRestore="1">
+                    <label>Cart Abandoned After (minutes)</label>
+                    <validate>required-entry validate-digits validate-greater-than-zero</validate>
+                </field>
+                <field id="live_poll_seconds" translate="label comment" type="text" sortOrder="40" showInDefault="1" canRestore="1">
+                    <label>Live Refresh (seconds)</label>
+                    <validate>required-entry validate-digits validate-greater-than-zero</validate>
+                    <comment>Only while the dashboard tab is visible.</comment>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

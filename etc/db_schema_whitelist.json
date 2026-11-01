@@ -1,0 +1,63 @@
+{
+    "smcstylus_dashboard_daily": {
+        "column": {
+            "day": true,
+            "store_id": true,
+            "currency": true,
+            "orders": true,
+            "items_qty": true,
+            "grand_total": true,
+            "subtotal": true,
+            "tax": true,
+            "shipping": true,
+            "discount": true,
+            "refunded": true,
+            "canceled_orders": true,
+            "new_customers": true,
+            "updated_at": true
+        },
+        "index": {
+            "SMCSTYLUS_DASHBOARD_DAILY_STORE_ID_DAY": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "SMCSTYLUS_DASHBOARD_DAILY_STORE_ID_STORE_STORE_ID": true
+        }
+    },
+    "smcstylus_dashboard_rate": {
+        "column": {
+            "day": true,
+            "base": true,
+            "quote": true,
+            "rate": true,
+            "source": true
+        },
+        "index": {
+            "SMCSTYLUS_DASHBOARD_RATE_BASE_QUOTE_DAY": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "smcstylus_dashboard_user_pref": {
+        "column": {
+            "user_id": true,
+            "prefs": true,
+            "updated_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "SMCSTYLUS_DASHBOARD_USER_PREF_USER_ID_ADMIN_USER_USER_ID": true
+        }
+    },
+    "quote": {
+        "index": {
+            "QUOTE_UPDATED_AT": true
+        }
+    },
+    "customer_entity": {
+        "index": {
+            "CUSTOMER_ENTITY_CREATED_AT": true
+        }
+    }
+}

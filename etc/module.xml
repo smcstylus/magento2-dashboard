@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_Dashboard – Module Declaration.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-dashboard
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
+    <module name="SMCstylus_Dashboard" setup_version="1.0.0">
+        <sequence>
+            <module name="Magento_Backend"/>
+            <module name="Magento_Sales"/>
+            <module name="Magento_Search"/>
+            <module name="Magento_Reports"/>
+            <module name="SMCstylus_MainCore"/>
+        </sequence>
+    </module>
+</config>

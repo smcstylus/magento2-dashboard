@@ -1,0 +1,11 @@
+SMCstylus Dashboard
+Copyright (c) 2026 Mihai Calin Simion. Licensed under the MIT licence (see LICENSE).
+
+This module ships the following third-party material:
+
+- Geist and Geist Mono fonts, Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font).
+  SIL Open Font License 1.1 (view/adminhtml/web/fonts/OFL.txt). Files: view/adminhtml/web/fonts/.
+- Natural Earth 1:110m land and country data (public domain, https://www.naturalearthdata.com/),
+  reduced to a land dot grid and country centroids. Files: view/adminhtml/web/js/world-dots.json,
+  Model/Geo/Countries.php.
+- Remix Icon class names (Apache License 2.0), rendered by SMCstylus_MainCore.

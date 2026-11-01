@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_Dashboard – Admin dependency injection.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-dashboard
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Backend\Model\Menu\Builder">
+        <plugin name="smcstylus_dashboard_menu" type="SMCstylus\Dashboard\Plugin\Backend\MenuBuilderPlugin"/>
+    </type>
+    <type name="Magento\Backend\Controller\Adminhtml\Dashboard\Index">
+        <plugin name="smcstylus_dashboard_redirect" type="SMCstylus\Dashboard\Plugin\Backend\DashboardRedirect"/>
+    </type>
+    <type name="SMCstylus\Dashboard\Model\Card\CardPool">
+        <arguments>
+            <argument name="cards" xsi:type="array">
+                <item name="totals" xsi:type="object">SMCstylus\Dashboard\Model\Card\Totals\Proxy</item>
+                <item name="sales" xsi:type="object">SMCstylus\Dashboard\Model\Card\SalesChart\Proxy</item>
+                <item name="orders" xsi:type="object">SMCstylus\Dashboard\Model\Card\Orders\Proxy</item>
+                <item name="products" xsi:type="object">SMCstylus\Dashboard\Model\Card\Products\Proxy</item>
+                <item name="customers" xsi:type="object">SMCstylus\Dashboard\Model\Card\Customers\Proxy</item>
+                <item name="search" xsi:type="object">SMCstylus\Dashboard\Model\Card\Search\Proxy</item>
+                <item name="target" xsi:type="object">SMCstylus\Dashboard\Model\Card\Target\Proxy</item>
+                <item name="kpis" xsi:type="object">SMCstylus\Dashboard\Model\Card\Kpis\Proxy</item>
+                <item name="flow" xsi:type="object">SMCstylus\Dashboard\Model\Card\Flow\Proxy</item>
+                <item name="map" xsi:type="object">SMCstylus\Dashboard\Model\Card\Map\Proxy</item>
+                <item name="hours" xsi:type="object">SMCstylus\Dashboard\Model\Card\Hours\Proxy</item>
+                <item name="stock" xsi:type="object">SMCstylus\Dashboard\Model\Card\Stock\Proxy</item>
+                <item name="insights" xsi:type="object">SMCstylus\Dashboard\Model\Card\Insights\Proxy</item>
+                <item name="live" xsi:type="object">SMCstylus\Dashboard\Model\Card\Live\Proxy</item>
+                <item name="health" xsi:type="object">SMCstylus\Dashboard\Model\Card\Health\Proxy</item>
+                <item name="money" xsi:type="object">SMCstylus\Dashboard\Model\Card\Money\Proxy</item>
+                <item name="catalog" xsi:type="object">SMCstylus\Dashboard\Model\Card\Catalog\Proxy</item>
+                <item name="audience" xsi:type="object">SMCstylus\Dashboard\Model\Card\Audience\Proxy</item>
+                <item name="todo" xsi:type="object">SMCstylus\Dashboard\Model\Card\Todo\Proxy</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

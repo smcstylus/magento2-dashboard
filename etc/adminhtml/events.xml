@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_Dashboard – Admin events.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-dashboard
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <event name="controller_action_postdispatch_adminhtml_system_config_save">
+        <observer name="smcstylus_dashboard_clean_menu" instance="SMCstylus\Dashboard\Observer\CleanMenuCache"/>
+    </event>
+    <event name="layout_generate_blocks_after">
+        <observer name="smcstylus_dashboard_move_foreign" instance="SMCstylus\Dashboard\Observer\MoveForeignBlocks"/>
+    </event>
+</config>

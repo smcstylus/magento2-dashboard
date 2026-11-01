@@ -1,0 +1,78 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_Dashboard – Database Schema.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-dashboard
+ */
+-->
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="smcstylus_dashboard_daily" resource="default" engine="innodb" comment="SMCstylus Dashboard daily sales per store view">
+        <column xsi:type="date" name="day" nullable="false" comment="Day in the config timezone"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store view"/>
+        <column xsi:type="varchar" name="currency" length="3" nullable="false" comment="Order base currency"/>
+        <column xsi:type="int" name="orders" unsigned="true" nullable="false" default="0" comment="Orders, canceled excluded"/>
+        <column xsi:type="decimal" name="items_qty" scale="4" precision="12" nullable="false" default="0" comment="Items ordered"/>
+        <column xsi:type="decimal" name="grand_total" scale="4" precision="20" nullable="false" default="0" comment="Base grand total"/>
+        <column xsi:type="decimal" name="subtotal" scale="4" precision="20" nullable="false" default="0" comment="Base subtotal"/>
+        <column xsi:type="decimal" name="tax" scale="4" precision="20" nullable="false" default="0" comment="Base tax"/>
+        <column xsi:type="decimal" name="shipping" scale="4" precision="20" nullable="false" default="0" comment="Base shipping"/>
+        <column xsi:type="decimal" name="discount" scale="4" precision="20" nullable="false" default="0" comment="Base discount"/>
+        <column xsi:type="decimal" name="refunded" scale="4" precision="20" nullable="false" default="0" comment="Base total refunded"/>
+        <column xsi:type="int" name="canceled_orders" unsigned="true" nullable="false" default="0" comment="Canceled orders"/>
+        <column xsi:type="int" name="new_customers" unsigned="true" nullable="false" default="0" comment="Customers created"/>
+        <column xsi:type="timestamp" name="updated_at" on_update="true" nullable="false" default="CURRENT_TIMESTAMP" comment="Updated at"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="day"/>
+            <column name="store_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="SMCSTYLUS_DASHBOARD_DAILY_STORE_ID_STORE_STORE_ID"
+                    table="smcstylus_dashboard_daily" column="store_id" referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+        <index referenceId="SMCSTYLUS_DASHBOARD_DAILY_STORE_ID_DAY" indexType="btree">
+            <column name="store_id"/>
+            <column name="day"/>
+        </index>
+    </table>
+    <table name="smcstylus_dashboard_rate" resource="default" engine="innodb" comment="SMCstylus Dashboard exchange rates">
+        <column xsi:type="date" name="day" nullable="false" comment="Rate day"/>
+        <column xsi:type="varchar" name="base" length="3" nullable="false" comment="Base currency"/>
+        <column xsi:type="varchar" name="quote" length="3" nullable="false" comment="Quote currency"/>
+        <column xsi:type="decimal" name="rate" scale="12" precision="24" nullable="false" comment="Units of quote per 1 base"/>
+        <column xsi:type="varchar" name="source" length="16" nullable="false" comment="ecb, magento, manual"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="day"/>
+            <column name="base"/>
+            <column name="quote"/>
+        </constraint>
+        <index referenceId="SMCSTYLUS_DASHBOARD_RATE_BASE_QUOTE_DAY" indexType="btree">
+            <column name="base"/>
+            <column name="quote"/>
+            <column name="day"/>
+        </index>
+    </table>
+    <table name="smcstylus_dashboard_user_pref" resource="default" engine="innodb" comment="SMCstylus Dashboard settings per admin user">
+        <column xsi:type="int" name="user_id" unsigned="true" nullable="false" comment="Admin user"/>
+        <column xsi:type="text" name="prefs" nullable="false" comment="JSON"/>
+        <column xsi:type="timestamp" name="updated_at" on_update="true" nullable="false" default="CURRENT_TIMESTAMP" comment="Updated at"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="user_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="SMCSTYLUS_DASHBOARD_USER_PREF_USER_ID_ADMIN_USER_USER_ID"
+                    table="smcstylus_dashboard_user_pref" column="user_id" referenceTable="admin_user" referenceColumn="user_id" onDelete="CASCADE"/>
+    </table>
+    <!-- Live card polling: range scans on quote.updated_at and customer_entity.created_at (module-owned indexes on core tables) -->
+    <table name="quote">
+        <index referenceId="SMCSTYLUS_DASHBOARD_QUOTE_UPDATED_AT" indexType="btree">
+            <column name="updated_at"/>
+        </index>
+    </table>
+    <table name="customer_entity">
+        <index referenceId="SMCSTYLUS_DASHBOARD_CUSTOMER_CREATED_AT" indexType="btree">
+            <column name="created_at"/>
+        </index>
+    </table>
+</schema>

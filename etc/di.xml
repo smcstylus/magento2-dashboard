@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_Dashboard – Dependency injection.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-dashboard
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Framework\Console\CommandListInterface">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="smcdashboard_rebuild" xsi:type="object">SMCstylus\Dashboard\Console\Command\Rebuild</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

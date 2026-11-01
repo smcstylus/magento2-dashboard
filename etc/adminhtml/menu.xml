@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_Dashboard – Admin Menu Configuration.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-dashboard
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="SMCstylus_Dashboard::section" title="Dashboard" module="SMCstylus_Dashboard"
+             parent="SMCstylus_MainCore::root" sortOrder="350" resource="Magento_Backend::admin"/>
+        <add id="SMCstylus_Dashboard::open" title="Open Dashboard" module="SMCstylus_Dashboard"
+             parent="SMCstylus_Dashboard::section" action="smcdashboard/index/index" sortOrder="351"
+             resource="SMCstylus_Dashboard::view"/>
+        <add id="SMCstylus_Dashboard::config" title="Configuration" module="SMCstylus_Dashboard"
+             parent="SMCstylus_Dashboard::section" action="adminhtml/system_config/edit/section/smc_dashboard"
+             sortOrder="352" resource="SMCstylus_Dashboard::config"/>
+        <add id="SMCstylus_Dashboard::help" title="Help" module="SMCstylus_Dashboard"
+             parent="SMCstylus_Dashboard::section" action="smcdashboard/help/index" sortOrder="353"
+             resource="SMCstylus_Dashboard::view"/>
+        <add id="SMCstylus_Dashboard::about" title="About" module="SMCstylus_Dashboard"
+             parent="SMCstylus_Dashboard::section" action="smcdashboard/about/index" sortOrder="354"
+             resource="SMCstylus_Dashboard::about"/>
+    </menu>
+</config>

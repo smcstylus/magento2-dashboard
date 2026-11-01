@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_Dashboard – Cron jobs.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-dashboard
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
+    <group id="default">
+        <job name="smcstylus_dashboard_rates" instance="SMCstylus\Dashboard\Cron\FetchRates" method="execute">
+            <schedule>30 15 * * *</schedule>
+        </job>
+        <job name="smcstylus_dashboard_aggregate" instance="SMCstylus\Dashboard\Cron\Aggregate" method="execute">
+            <schedule>*/15 * * * *</schedule>
+        </job>
+        <job name="smcstylus_dashboard_aggregate_nightly" instance="SMCstylus\Dashboard\Cron\Aggregate" method="nightly">
+            <schedule>20 2 * * *</schedule>
+        </job>
+    </group>
+</config>

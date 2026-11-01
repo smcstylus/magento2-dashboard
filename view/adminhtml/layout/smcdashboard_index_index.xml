@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_Dashboard – Dashboard page layout.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-dashboard
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="smc_admin_page"/>
+    <update handle="adminhtml_dashboard_index"/>
+    <head>
+        <css src="SMCstylus_Dashboard::css/dashboard.css"/>
+    </head>
+    <body>
+        <referenceBlock name="dashboard" remove="true"/>
+        <referenceBlock name="store_switcher" remove="true"/>
+        <referenceBlock name="refresh_statistics" remove="true"/>
+        <referenceBlock name="analytics_service_external_link" remove="true"/>
+        <referenceContainer name="content">
+            <block class="SMCstylus\Dashboard\Block\Adminhtml\Page" name="smcstylus_dashboard_page" template="SMCstylus_Dashboard::page.phtml"/>
+            <block class="SMCstylus\Dashboard\Block\Adminhtml\OtherModules" name="smcstylus_dashboard_other" after="smcstylus_dashboard_page"/>
+        </referenceContainer>
+    </body>
+</page>

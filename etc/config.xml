@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_Dashboard – Default Configuration.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-dashboard
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <smc_dashboard>
+            <general>
+                <replace>1</replace>
+                <store_selector>auto</store_selector>
+                <store_buttons_max>6</store_buttons_max>
+                <map_region>world</map_region>
+                <cache_seconds>300</cache_seconds>
+            </general>
+            <currency>
+                <rate_source>ecb</rate_source>
+            </currency>
+            <flow>
+                <stuck_days>7</stuck_days>
+            </flow>
+            <signals>
+                <low_stock_qty>5</low_stock_qty>
+                <stock_days_warning>10</stock_days_warning>
+                <abandoned_cart_minutes>60</abandoned_cart_minutes>
+                <live_poll_seconds>30</live_poll_seconds>
+            </signals>
+        </smc_dashboard>
+    </default>
+</config>

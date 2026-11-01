@@ -1,0 +1,49 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_Dashboard – ACL Configuration.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-dashboard
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Acl/etc/acl.xsd">
+    <acl>
+        <resources>
+            <resource id="Magento_Backend::admin">
+                <resource id="SMCstylus_MainCore::root" title="SMCstylus Modules" sortOrder="800">
+                    <resource id="SMCstylus_Dashboard::root" title="Dashboard" sortOrder="350">
+                        <resource id="SMCstylus_Dashboard::view" title="View Dashboard" sortOrder="10">
+                            <resource id="SMCstylus_Dashboard::card_totals" title="Totals (lifetime, tax, shipping, quantity)" sortOrder="10"/>
+                            <resource id="SMCstylus_Dashboard::card_sales" title="Sales chart" sortOrder="20"/>
+                            <resource id="SMCstylus_Dashboard::card_target" title="Monthly target" sortOrder="30"/>
+                            <resource id="SMCstylus_Dashboard::card_insights" title="Insights" sortOrder="40"/>
+                            <resource id="SMCstylus_Dashboard::card_kpis" title="Orders and average order" sortOrder="50"/>
+                            <resource id="SMCstylus_Dashboard::card_flow" title="Order flow" sortOrder="60"/>
+                            <resource id="SMCstylus_Dashboard::card_map" title="Sales map" sortOrder="70"/>
+                            <resource id="SMCstylus_Dashboard::card_orders" title="Last orders" sortOrder="80"/>
+                            <resource id="SMCstylus_Dashboard::card_products" title="Bestsellers and most viewed" sortOrder="90"/>
+                            <resource id="SMCstylus_Dashboard::card_customers" title="New and top customers" sortOrder="100"/>
+                            <resource id="SMCstylus_Dashboard::card_search" title="Search terms" sortOrder="110"/>
+                            <resource id="SMCstylus_Dashboard::card_stock" title="Critical stock" sortOrder="120"/>
+                            <resource id="SMCstylus_Dashboard::card_hours" title="Buying hours" sortOrder="130"/>
+                            <resource id="SMCstylus_Dashboard::card_live" title="Live activity" sortOrder="140"/>
+                            <resource id="SMCstylus_Dashboard::card_health" title="Store health" sortOrder="150"/>
+                            <resource id="SMCstylus_Dashboard::card_money" title="Coupons, refunds, payments, shipping, groups" sortOrder="160"/>
+                            <resource id="SMCstylus_Dashboard::card_catalog" title="Categories, unsold products, pending reviews" sortOrder="170"/>
+                            <resource id="SMCstylus_Dashboard::card_audience" title="New vs returning, newsletter, cities" sortOrder="180"/>
+                            <resource id="SMCstylus_Dashboard::card_todo" title="To do (unshipped orders, open returns)" sortOrder="190"/>
+                            <resource id="SMCstylus_Dashboard::card_other" title="Blocks from other modules" sortOrder="200"/>
+                        </resource>
+                        <resource id="SMCstylus_Dashboard::rebuild" title="Recalculate Statistics" sortOrder="20"/>
+                        <resource id="SMCstylus_Dashboard::config" title="Configuration" sortOrder="30"/>
+                        <resource id="SMCstylus_Dashboard::about" title="About Page" sortOrder="40"/>
+                    </resource>
+                </resource>
+            </resource>
+        </resources>
+    </acl>
+</config>
