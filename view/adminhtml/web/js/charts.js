@@ -269,5 +269,71 @@ define([], function () {
         });
     }
 
-    return {el: el, esc: esc, css: css, showTip: showTip, hideTip: hideTip, area: area, ring: ring, spark: spark, flowLine: flowLine, map: map};
+    /** Stacked bars, one colour per series (--c1..--c6), tooltip per segment. o: {buckets, series:[{label, values}], fmt, calm} */
+    function stacked(svg, root, o) {
+        svg.innerHTML = '';
+        var W = 1100, H = 300, L = 56, B = 26, T = 10, n = o.buckets.length;
+        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+        var tot = o.buckets.map(function (b, i) { return o.series.reduce(function (a, se) { return a + (+se.values[i] || 0); }, 0); });
+        var mx = niceMax(Math.max.apply(null, tot.concat([0])));
+        var y = function (v) { return T + (H - T - B) * (1 - v / mx); }, gw = (W - L) / n, bw = Math.min(46, gw * 0.56);
+        for (var k = 0; k <= 4; k++) {
+            var gv = mx / 4 * k;
+            el('line', {x1: L, x2: W, y1: y(gv), y2: y(gv), stroke: css(root, '--grid')}, svg);
+            el('text', {x: L - 10, y: y(gv) + 4, 'text-anchor': 'end', 'font-size': 11, fill: css(root, '--ink3')}, svg).textContent = o.ax(gv);
+        }
+        o.buckets.forEach(function (lb, i) {
+            var acc = 0, x = L + i * gw + (gw - bw) / 2, g = el('g', {}, svg);
+            if (!o.calm) {
+                g.style.transformOrigin = '0 ' + y(0) + 'px';
+                g.style.transform = 'scaleY(0)';
+                g.style.transition = 'transform .9s cubic-bezier(.23,1,.32,1) ' + (i * 40) + 'ms';
+                requestAnimationFrame(function () { requestAnimationFrame(function () { g.style.transform = 'none'; }); });
+            }
+            o.series.forEach(function (se, k) {
+                var v = +se.values[i] || 0;
+                if (v <= 0) { return; }
+                var y0 = y(acc), y1 = y(acc + v);
+                acc += v;
+                var r = el('rect', {x: x, y: y1 + 1, width: bw, height: Math.max(0, y0 - y1 - 2), rx: 2, fill: css(root, k < 5 ? '--c' + (k + 1) : '--muted')}, g);
+                r.addEventListener('mousemove', function (e) {
+                    showTip(e, '<b>' + esc(o.label(lb)) + ' · ' + esc(se.label) + '</b><br>' + esc(o.fmt(v)) + (tot[i] ? ' · ' + Math.round(v / tot[i] * 100) + '%' : ''));
+                });
+                r.addEventListener('mouseleave', hideTip);
+            });
+            el('text', {x: x + bw / 2, y: H - 6, 'text-anchor': 'middle', 'font-size': 11, fill: css(root, '--ink3')}, svg).textContent = o.label(lb);
+        });
+    }
+
+    /** Several lines on one axis (same unit), points with tooltips. o: {buckets, series:[{label, values}], fmt, ax, label, calm} */
+    function lines(svg, root, o) {
+        svg.innerHTML = '';
+        var W = 1100, H = 280, L = 56, B = 26, T = 14, n = o.buckets.length;
+        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+        var all = [].concat.apply([], o.series.map(function (se) { return se.values.filter(function (v) { return v !== null; }); }));
+        var mx = niceMax(Math.max.apply(null, all.concat([0])) * 1.1);
+        var x = function (i) { return n === 1 ? (L + W) / 2 : L + i * (W - L - 20) / (n - 1); }, y = function (v) { return T + (H - T - B) * (1 - v / mx); };
+        for (var k = 0; k <= 4; k++) {
+            var gv = mx / 4 * k;
+            el('line', {x1: L, x2: W, y1: y(gv), y2: y(gv), stroke: css(root, '--grid')}, svg);
+            el('text', {x: L - 10, y: y(gv) + 4, 'text-anchor': 'end', 'font-size': 11, fill: css(root, '--ink3')}, svg).textContent = o.ax(gv);
+        }
+        o.buckets.forEach(function (lb, i) { el('text', {x: x(i), y: H - 6, 'text-anchor': 'middle', 'font-size': 11, fill: css(root, '--ink3')}, svg).textContent = o.label(lb); });
+        o.series.forEach(function (se, k) {
+            var color = css(root, k < 5 ? '--c' + (k + 1) : '--muted'), pts = [];
+            se.values.forEach(function (v, i) { if (v !== null) { pts.push([x(i), y(v), i]); } });
+            if (!pts.length) { return; }
+            // straight segments: a smoothed curve would dip below zero between points
+            var path = el('path', {d: pts.map(function (q, i) { return (i ? 'L' : 'M') + q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(''), fill: 'none', stroke: color, 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, svg);
+            drawIn(path, o.calm);
+            pts.forEach(function (p) {
+                el('circle', {cx: p[0], cy: p[1], r: 4, fill: css(root, '--card') || '#fff', stroke: color, 'stroke-width': 2}, svg);
+                var hit = el('circle', {cx: p[0], cy: p[1], r: 12, fill: 'transparent'}, svg);
+                hit.addEventListener('mousemove', function (e) { showTip(e, '<b>' + esc(o.label(o.buckets[p[2]])) + ' · ' + esc(se.label) + '</b><br>' + esc(o.fmt(se.values[p[2]]))); });
+                hit.addEventListener('mouseleave', hideTip);
+            });
+        });
+    }
+
+    return {el: el, esc: esc, css: css, stacked: stacked, lines: lines, showTip: showTip, hideTip: hideTip, area: area, ring: ring, spark: spark, flowLine: flowLine, map: map};
 });

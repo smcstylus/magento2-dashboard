@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.0] - 2026-11-01
+
+### Added
+- Advanced reports card (its own permission): sales by store, categories with change vs the previous range, new vs returning customers, payments with canceled-before-payment share, cart-to-order funnel (last 30 days), retention by first-order month, refunds and cancellations, delivery times — over 6 months, 12 months or 3 years (quarters).
+
+### Changed
+- Classic theme chart colours reordered for colour-blind readability.
+
 ## [1.0.0] - 2026-11-01
 
 ### Added

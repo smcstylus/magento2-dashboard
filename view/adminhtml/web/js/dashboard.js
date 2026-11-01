@@ -107,7 +107,9 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
             reload: function (code) {
                 var sec = root.querySelector('[data-card="' + code + '"]');
                 if (sec) { sec.classList.add('smcd-busy'); }
-                loadCard(sec, code, null, {tab: state.tabs[code] || ''});
+                var tb = String(state.tabs[code] || ''), extra = {tab: tb};
+                if (code === 'reports') { extra = {tab: tb.split(':')[0], range: tb.split(':')[1] || '12m'}; }
+                loadCard(sec, code, null, extra);
             },
             tabs: tabs
         };
@@ -227,6 +229,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
                 if (code === 'details') { details(sec); return; }
                 sec.hidden = (prefs.hidden || []).indexOf(code) >= 0;
                 if (sec.hidden) { return; }
+                if (code === 'reports') { ctx.reload('reports'); return; }
                 batches[SCAN.indexOf(code) >= 0 ? 'scan' : 'fast'].push(code);
                 secs[code] = sec;
                 sec.classList.add('smcd-busy');

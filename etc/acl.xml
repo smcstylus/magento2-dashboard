@@ -36,7 +36,8 @@
                             <resource id="SMCstylus_Dashboard::card_catalog" title="Categories, unsold products, pending reviews" sortOrder="170"/>
                             <resource id="SMCstylus_Dashboard::card_audience" title="New vs returning, newsletter, cities" sortOrder="180"/>
                             <resource id="SMCstylus_Dashboard::card_todo" title="To do (unshipped orders, open returns)" sortOrder="190"/>
-                            <resource id="SMCstylus_Dashboard::card_other" title="Blocks from other modules" sortOrder="200"/>
+                            <resource id="SMCstylus_Dashboard::card_reports" title="Advanced reports" sortOrder="200"/>
+                            <resource id="SMCstylus_Dashboard::card_other" title="Blocks from other modules" sortOrder="210"/>
                         </resource>
                         <resource id="SMCstylus_Dashboard::rebuild" title="Recalculate Statistics" sortOrder="20"/>
                         <resource id="SMCstylus_Dashboard::config" title="Configuration" sortOrder="30"/>

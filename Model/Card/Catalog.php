@@ -65,11 +65,31 @@ class Catalog extends AbstractMoneyCard
      */
     private function categories(Filter $filter): array
     {
-        $db = $this->resource->getConnection();
         [$from, $to] = $this->bounds($filter);
+        $warnings = [];
+        $by = $this->categoryValues($filter, $from, $to, $warnings);
+        usort($by, static fn(array $a, array $b) => [$b['value'], $a['category_id']] <=> [$a['value'], $b['category_id']]);
+        $top = array_slice($by, 0, self::LIMIT);
+        $names = $this->categoryNames(array_column($top, 'category_id'));
+        foreach ($top as &$row) {
+            $row['name'] = (string)($names[$row['category_id']] ?? '');
+        }
+        unset($row);
+        return ['currency' => $filter->currency, 'note' => 'multi_category', 'rows' => $top, 'warnings' => array_values(array_unique($warnings))];
+    }
+
+    /**
+     * Qty and value (filter currency) per category over the UTC window [$from, $to), every category with sales, keyed by category id; `name` is left empty here
+     * (categoryNames() fills it for the rows that are shown).
+     *
+     * @param string[] $warnings collected, by reference
+     * @return array<int, array{category_id: int, name: string, qty: float, value: float}>
+     */
+    public function categoryValues(Filter $filter, string $from, string $to, array &$warnings): array
+    {
         // grouped in SQL by category, UTC day and currency (the day only picks the rate); the DISTINCT pairs make a product count once
         // in a category even when the category or product has several staged versions (Commerce)
-        $rows = $db->fetchAll(
+        $rows = $this->resource->getConnection()->fetchAll(
             'SELECT cp.category_id, DATE(o.created_at) day, o.base_currency_code currency, SUM(i.qty_ordered) qty,
                 SUM(i.base_row_total - COALESCE(i.base_discount_amount, 0) - COALESCE(i.base_amount_refunded, 0)) value
              FROM ' . $this->table('sales_order_item') . ' i JOIN ' . $this->table('sales_order') . ' o ON o.entity_id = i.order_id
@@ -81,30 +101,34 @@ class Catalog extends AbstractMoneyCard
             [$from, $to]
         );
         $by = [];
-        $warnings = [];
         foreach ($rows as $r) {
             $id = (int)$r['category_id'];
             $by[$id] ??= ['category_id' => $id, 'name' => '', 'qty' => 0.0, 'value' => 0.0];
             $by[$id]['qty'] += (float)$r['qty'];
             $by[$id]['value'] += $this->convertDay((string)$r['day'], (string)$r['currency'], (float)$r['value'], $filter, $warnings);
         }
-        usort($by, static fn(array $a, array $b) => [$b['value'], $a['category_id']] <=> [$a['value'], $b['category_id']]);
-        $top = array_slice($by, 0, self::LIMIT);
-        if ($top) {
-            $link = $this->linkColumn('catalog_category_entity');
-            $in = implode(',', array_column($top, 'category_id'));
-            $names = $db->fetchPairs(
-                'SELECT c.entity_id, v.value FROM ' . $this->table('catalog_category_entity') . ' c JOIN ' . $this->table('catalog_category_entity_varchar')
-                . " v ON v.$link = c.$link AND v.store_id = 0 AND v.attribute_id = (SELECT attribute_id FROM " . $this->table('eav_attribute')
-                . " WHERE attribute_code = 'name' AND entity_type_id = (SELECT entity_type_id FROM " . $this->table('eav_entity_type')
-                . " WHERE entity_type_code = 'catalog_category')) WHERE c.entity_id IN ($in)" . $this->currentVersion('c', $link)
-            );
-            foreach ($top as &$row) {
-                $row['name'] = (string)($names[$row['category_id']] ?? '');
-            }
-            unset($row);
+        return $by;
+    }
+
+    /**
+     * Admin (store 0) names of categories.
+     *
+     * @param int[] $ids
+     * @return array<int, string>
+     */
+    public function categoryNames(array $ids): array
+    {
+        if (!$ids) {
+            return [];
         }
-        return ['currency' => $filter->currency, 'note' => 'multi_category', 'rows' => $top, 'warnings' => array_values(array_unique($warnings))];
+        $link = $this->linkColumn('catalog_category_entity');
+        $in = implode(',', array_map('intval', $ids));
+        return $this->resource->getConnection()->fetchPairs(
+            'SELECT c.entity_id, v.value FROM ' . $this->table('catalog_category_entity') . ' c JOIN ' . $this->table('catalog_category_entity_varchar')
+            . " v ON v.$link = c.$link AND v.store_id = 0 AND v.attribute_id = (SELECT attribute_id FROM " . $this->table('eav_attribute')
+            . " WHERE attribute_code = 'name' AND entity_type_id = (SELECT entity_type_id FROM " . $this->table('eav_entity_type')
+            . " WHERE entity_type_code = 'catalog_category')) WHERE c.entity_id IN ($in)" . $this->currentVersion('c', $link)
+        );
     }
 
     /**
