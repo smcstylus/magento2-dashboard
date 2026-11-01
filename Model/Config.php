@@ -13,6 +13,7 @@ namespace SMCstylus\Dashboard\Model;
 
 use Magento\Directory\Model\Currency;
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Sales\Model\ResourceModel\Order\Status\CollectionFactory as StatusCollectionFactory;
 use Magento\Store\Model\ScopeInterface;
 
@@ -29,14 +30,22 @@ class Config
     /** @var StatusCollectionFactory */
     private StatusCollectionFactory $statusCollectionFactory;
 
+    /** @var EncryptorInterface */
+    private EncryptorInterface $encryptor;
+
     /**
      * @param ScopeConfigInterface $scopeConfig
      * @param StatusCollectionFactory $statusCollectionFactory
+     * @param EncryptorInterface $encryptor
      */
-    public function __construct(ScopeConfigInterface $scopeConfig, StatusCollectionFactory $statusCollectionFactory)
-    {
+    public function __construct(
+        ScopeConfigInterface $scopeConfig,
+        StatusCollectionFactory $statusCollectionFactory,
+        EncryptorInterface $encryptor
+    ) {
         $this->scopeConfig = $scopeConfig;
         $this->statusCollectionFactory = $statusCollectionFactory;
+        $this->encryptor = $encryptor;
     }
 
     public function isReplaceEnabled(): bool
@@ -174,6 +183,59 @@ class Config
     public function getLivePollSeconds(): int
     {
         return max(5, (int)$this->value('signals/live_poll_seconds'));
+    }
+
+    public function isGa4Enabled(): bool
+    {
+        return $this->scopeConfig->isSetFlag(self::PREFIX . 'integrations/ga4_enabled');
+    }
+
+    public function getGa4PropertyId(): string
+    {
+        return preg_replace('/\D+/', '', (string)$this->value('integrations/ga4_property_id')) ?? '';
+    }
+
+    /**
+     * The service-account key (decrypted, decoded); null when missing or not a usable key.
+     *
+     * @return array{client_email: string, private_key: string}|null
+     */
+    public function getGa4Credentials(): ?array
+    {
+        $json = json_decode($this->secret('integrations/ga4_credentials'), true);
+        return is_array($json) && is_string($json['client_email'] ?? null) && is_string($json['private_key'] ?? null)
+            && $json['client_email'] !== '' && $json['private_key'] !== '' ? $json : null;
+    }
+
+    public function isCloudflareEnabled(): bool
+    {
+        return $this->scopeConfig->isSetFlag(self::PREFIX . 'integrations/cloudflare_enabled');
+    }
+
+    public function getCloudflareZoneId(): string
+    {
+        return trim((string)$this->value('integrations/cloudflare_zone_id'));
+    }
+
+    public function getCloudflareAccountId(): string
+    {
+        return trim((string)$this->value('integrations/cloudflare_account_id'));
+    }
+
+    public function getCloudflareSiteTag(): string
+    {
+        return trim((string)$this->value('integrations/cloudflare_site_tag'));
+    }
+
+    public function getCloudflareToken(): string
+    {
+        return trim($this->secret('integrations/cloudflare_token'));
+    }
+
+    private function secret(string $path): string
+    {
+        $stored = (string)$this->value($path);
+        return $stored === '' ? '' : $this->encryptor->decrypt($stored);
     }
 
     /**

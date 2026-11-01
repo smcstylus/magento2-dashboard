@@ -43,6 +43,7 @@ attention today.
 | 🧭 **What needs attention** | Monthly target with forecast, automatic insights (stuck orders, searches with no result, stock running out, products taking off, abandoned carts), order flow by status, paid orders not shipped. |
 | 🗺️ **Where and when** | Sales map (zoom and drag), buying hours by weekday, top cities, new vs returning customers, coupons, refunds, payment and shipping methods, customer groups, categories. |
 | 📈 **Advanced reports** | Sales by store, categories, new vs returning customers, payments, cart-to-order funnel, retention by month, refunds and delivery times over 6 months, 12 months or 3 years. |
+| 🌐 **Traffic and edge (optional)** | Connect Google Analytics 4 for sources, pages, the visit-to-purchase funnel, devices, countries and visitors right now; connect Cloudflare for traffic, cache, security events, real-user speed and errors. |
 | ⚡ **Live and health** | Logged-in customers, active carts and orders today, a live feed, plus cron, indexers, cache and error reports at a glance. |
 | 🎨 **Made for each user** | Five themes (Aurora, Vision, Mono, Classic, Clear), frame or full screen, animations on or off, a switch per card — saved per admin user. Roles decide which cards each user may see. |
 
@@ -64,7 +65,7 @@ attention today.
 - PHP 8.1 – 8.2 (tested on 8.1)
 - [SMCstylus_MainCore](https://github.com/smcstylus/magento2-main-core) 1.20.3 or later
 - A browser from the last two years (the page uses CSS `:has()` and `color-mix()`)
-- Optional: outbound HTTPS to `www.ecb.europa.eu` for exchange rates; SMCstylus Cron Manager, JsGuard, Product Feed and RMA add rows when they are installed.
+- Optional: outbound HTTPS to `www.ecb.europa.eu` for exchange rates, to `oauth2.googleapis.com` and `analyticsdata.googleapis.com` for Google Analytics, to `api.cloudflare.com` for Cloudflare; SMCstylus Cron Manager, JsGuard, Product Feed and RMA add rows when they are installed.
 
 ## Install
 
@@ -102,13 +103,27 @@ plus a nightly pass).
 | Critical stock at or below / stock lasts less than (days) | 5 / 10 |
 | Cart abandoned after (minutes) / live refresh (seconds) | 60 / 30 |
 
+**Google Analytics and Cloudflare** (same page, optional)
+
+| Setting | What to enter |
+| --- | --- |
+| GA4 Property ID | the number from GA4 Admin → Property details |
+| Service Account Key (JSON) | the JSON key of a Google Cloud service account added as Viewer on the property (Google Analytics Data API enabled) |
+| Cloudflare Zone ID | from the zone overview page |
+| Cloudflare API Token | a token with Zone → Analytics → Read for that zone |
+| Account ID / Web Analytics Site Tag | only for Web Vitals (real-user speed); empty hides them |
+
+Save, then press **Test connection**. Keys are stored encrypted and never shown again. Cron fetches
+the data once an hour; the first figures appear after the next run. On the Cloudflare Free plan
+some reports (security events, longer ranges) are not available and the card says so.
+
 Each admin user sets theme, layout, animations, live feed and the cards to show under
 **Customise** on the dashboard. A setting changed with `bin/magento config:set` reaches the menu
 after `bin/magento cache:clean config block_html`.
 
 ## What it does not do
 
-It does not count visitors or page views (that needs an analytics service), does not change orders
+It does not count visitors itself (connect Google Analytics for that), does not change orders
 and does not replace Magento's Reports menu.
 On Adobe Commerce it does not apply role scopes (AdminGws): a role limited to some websites sees all stores.
 

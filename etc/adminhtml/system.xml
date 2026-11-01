@@ -114,6 +114,64 @@
                     <comment>Only while the dashboard tab is visible.</comment>
                 </field>
             </group>
+            <group id="integrations" translate="label comment" sortOrder="60" showInDefault="1">
+                <label>Google Analytics and Cloudflare</label>
+                <comment>Optional. Keys and tokens are stored encrypted and are never shown again. Data is fetched by cron once an hour, not when the dashboard opens.</comment>
+                <field id="ga4_enabled" translate="label" type="select" sortOrder="10" showInDefault="1" canRestore="1">
+                    <label>Google Analytics 4</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="ga4_property_id" translate="label comment" type="text" sortOrder="20" showInDefault="1">
+                    <label>GA4 Property ID</label>
+                    <validate>validate-digits</validate>
+                    <comment>Numbers only (GA4 Admin > Property details).</comment>
+                    <depends><field id="ga4_enabled">1</field></depends>
+                </field>
+                <field id="ga4_credentials" translate="label comment" type="obscure" sortOrder="30" showInDefault="1">
+                    <label>Service Account Key (JSON)</label>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                    <comment>Paste the JSON key of a service account that has Viewer access to the property. Leave the stars to keep the saved key.</comment>
+                    <depends><field id="ga4_enabled">1</field></depends>
+                </field>
+                <field id="ga4_test" translate="label comment" type="button" sortOrder="40" showInDefault="1">
+                    <label>GA4 Connection</label>
+                    <frontend_model>SMCstylus\Dashboard\Block\Adminhtml\System\TestButton</frontend_model>
+                    <attribute type="service">ga4</attribute>
+                    <comment>Tests the saved settings: save first.</comment>
+                    <depends><field id="ga4_enabled">1</field></depends>
+                </field>
+                <field id="cloudflare_enabled" translate="label" type="select" sortOrder="50" showInDefault="1" canRestore="1">
+                    <label>Cloudflare</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="cloudflare_zone_id" translate="label" type="text" sortOrder="60" showInDefault="1">
+                    <label>Cloudflare Zone ID</label>
+                    <depends><field id="cloudflare_enabled">1</field></depends>
+                </field>
+                <field id="cloudflare_account_id" translate="label comment" type="text" sortOrder="65" showInDefault="1">
+                    <label>Cloudflare Account ID</label>
+                    <comment>Optional, only for Web Vitals (real user speed). On the Cloudflare dashboard, open the account home: the ID is in the page address and under the account menu.</comment>
+                    <depends><field id="cloudflare_enabled">1</field></depends>
+                </field>
+                <field id="cloudflare_site_tag" translate="label comment" type="text" sortOrder="67" showInDefault="1">
+                    <label>Cloudflare Web Analytics Site Tag</label>
+                    <comment>Optional, only for Web Vitals. In Cloudflare, Web Analytics > Manage site: the site tag is in the JavaScript snippet (data-cf-beacon token). Empty: Web Vitals stay hidden.</comment>
+                    <depends><field id="cloudflare_enabled">1</field></depends>
+                </field>
+                <field id="cloudflare_token" translate="label comment" type="obscure" sortOrder="70" showInDefault="1">
+                    <label>Cloudflare API Token</label>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                    <comment>A token with Analytics > Read for the zone. Leave the stars to keep the saved token.</comment>
+                    <depends><field id="cloudflare_enabled">1</field></depends>
+                </field>
+                <field id="cloudflare_test" translate="label comment" type="button" sortOrder="80" showInDefault="1">
+                    <label>Cloudflare Connection</label>
+                    <frontend_model>SMCstylus\Dashboard\Block\Adminhtml\System\TestButton</frontend_model>
+                    <attribute type="service">cloudflare</attribute>
+                    <comment>Tests the saved settings: save first.</comment>
+                    <depends><field id="cloudflare_enabled">1</field></depends>
+                </field>
+            </group>
         </section>
     </system>
 </config>

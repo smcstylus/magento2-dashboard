@@ -321,9 +321,13 @@ define(['SMCstylus_Dashboard/js/charts'], function (charts) {
 
     /** First call renders everything; later polls only prepend new events and refresh the counters. */
     R.live = function (sec, d, ctx, poll) {
-        var bar = '<div class="smcd-livebar"><div>' + esc(ctx.t('logged_in')) + '<b class="num">' + esc(ctx.int(d.logged_in_now)) + '</b></div>'
+        var ga = d.visitors_now !== undefined && d.visitors_now !== null ? '<div>' + esc(ctx.t('visitors_now')) + '<b class="num">' + esc(ctx.int(d.visitors_now)) + '</b></div>' : '';
+        var gp = (d.pages_now || []).length ? '<div class="smcd-pagesnow"><small>' + esc(ctx.t('pages_now')) + '</small>' + d.pages_now.map(function (p) {
+            return '<div><span>' + esc(p.page) + '</span><b class="num">' + esc(ctx.int(p.users)) + '</b></div>';
+        }).join('') + '</div>' : '';
+        var bar = '<div class="smcd-livebar">' + ga + '<div>' + esc(ctx.t('logged_in')) + '<b class="num">' + esc(ctx.int(d.logged_in_now)) + '</b></div>'
             + '<div>' + esc(ctx.t('active_carts')) + '<b class="num">' + esc(ctx.int(d.active_carts.count)) + '</b><small>' + esc(ctx.money(d.active_carts.value)) + '</small></div>'
-            + '<div>' + esc(ctx.t('orders_today')) + '<b class="num">' + esc(ctx.int(d.orders_today.count)) + '</b><small>' + esc(ctx.money(d.orders_today.sales)) + '</small></div></div>';
+            + '<div>' + esc(ctx.t('orders_today')) + '<b class="num">' + esc(ctx.int(d.orders_today.count)) + '</b><small>' + esc(ctx.money(d.orders_today.sales)) + '</small></div></div>' + gp;
         if (poll && sec.querySelector('[data-role=feed]')) {
             liveBar = bar;
             liveEvents = (d.events || []).concat(liveEvents).slice(0, 8);
@@ -351,6 +355,7 @@ define(['SMCstylus_Dashboard/js/charts'], function (charts) {
             case 'indexers': v = r.value ? ctx.t('h_invalid', r.value) : ctx.t('h_ok'); break;
             case 'cache': v = r.value ? ctx.t('h_invalidated', r.value) : ctx.t('h_ok'); break;
             case 'product_feed': v = r.at ? ctx.ago(r.at) : '—'; break;
+            case 'cf_cache': case 'cf_5xx': v = ctx.pct(r.value || 0); break;
             default: v = r.value === null || r.value === undefined ? ctx.t('h_ok') : ctx.int(r.value);
             }
             return '<div class="smcd-hc"><span>' + esc(ctx.t('h_' + r.key)) + '</span><span class="smcd-st ' + esc(r.status) + '">' + esc(v) + '</span></div>';
@@ -358,11 +363,19 @@ define(['SMCstylus_Dashboard/js/charts'], function (charts) {
     };
 
     // ---------- tabbed cards: money, catalog, audience, todo ----------
+    // Funnel bar; the number moves outside bars too short to hold it.
+    function fbar(n, first, delay, ctx) {
+        var w = Math.max(3, n / first * 100), v = esc(ctx.int(n));
+        return '<div class="bx' + (w < 15 ? ' out" data-n="' + v + '"' : '"') + ' style="width:' + w + '%;animation-delay:' + delay + 'ms">' + (w < 15 ? '' : v) + '</div>';
+    }
+
     var TABS = {
         money: ['coupons', 'refunds', 'payments', 'shipping', 'groups'],
         catalog: ['categories', 'no_sales', 'reviews'],
         audience: ['returning', 'newsletter', 'cities'],
-        todo: ['unshipped', 'returns']
+        todo: ['unshipped', 'returns'],
+        traffic: ['sources', 'pages', 'funnel', 'devices', 'geo'],
+        cloudflare: ['cf_traffic', 'security', 'vitals', 'errors']
     };
 
     function tabbed(sec, code, d, ctx, body) {
@@ -482,6 +495,124 @@ define(['SMCstylus_Dashboard/js/charts'], function (charts) {
         tabbed(sec, 'todo', d, ctx, body);
     };
 
+    // ---------- GA4 and Cloudflare ----------
+    function bytes(v) {
+        var u = ['B', 'KB', 'MB', 'GB', 'TB'], i = 0;
+        v = +v || 0;
+        while (v >= 1024 && i < 4) { v /= 1024; i++; }
+        return (i ? v.toFixed(1) : String(v)) + ' ' + u[i];
+    }
+    function secs(v) { v = Math.round(+v || 0); return v >= 60 ? Math.floor(v / 60) + ' min ' + (v % 60) + ' s' : v + ' s'; }
+
+    function emptyExt(d, ctx) {
+        var link = /disabled|needs_site_tag/.test(d.empty) ? '<br><a href="' + esc(ctx.urls.settings) + '">' + esc(ctx.t('open_settings')) + ' →</a>' : '';
+        var key = {no_data: 'no_data'}[d.empty] || ('e_' + d.empty);
+        return '<p class="smcd-state">' + esc(ctx.t(key)) + link + '</p>';
+    }
+    function stamp(d, ctx) {
+        return d.fetched_at ? '<p class="smcd-warn" style="color:var(--ink3)">' + esc(ctx.t('updated_at', ctx.ago(d.fetched_at))) + (d.range ? ' · ' + esc(ctx.t('range_used', d.range)) : '') + '</p>' : '';
+    }
+
+    R.traffic = function (sec, d, ctx) {
+        var tab = d.tab || 'sources', body;
+        if (d.empty) { body = emptyExt(d, ctx); } else {
+            var o = d.overview || {};
+            body = stats([[ctx.t('sessions'), ctx.int(o.sessions)], [ctx.t('users'), ctx.int(o.users), ctx.t('new_users') + ' ' + ctx.int(o.new_users)],
+                [ctx.t('engagement'), ctx.pct(o.engagement_pct || 0), ctx.t('avg_session') + ' ' + secs(o.avg_session_sec)], [ctx.t('page_views'), ctx.int(o.page_views)]]);
+            var money = function (v) { return d.revenue_currency ? ctx.money(v, d.revenue_currency) : ctx.num(v); };
+            var rows, max;
+            switch (tab) {
+            case 'pages':
+                rows = d.pages || []; max = Math.max.apply(null, rows.map(function (r) { return r.views; }).concat([1]));
+                body += table([{h: ctx.t('page')}, {h: ctx.t('page_views'), r: 1}, {h: ctx.t('eng_per_view'), r: 1}, {h: ctx.t('bounce'), r: 1}], rows.map(function (r, i) {
+                    return [esc(r.path), bar(r.views, max, i) + esc(ctx.int(r.views)), esc(secs(r.engagement_sec_per_view)), esc(ctx.pct(r.bounce_pct))];
+                })) + '<h4 class="smcd-sub">' + esc(ctx.t('landing_pages')) + '</h4>' + table([{h: ctx.t('page')}, {h: ctx.t('sessions'), r: 1}, {h: ctx.t('purchases'), r: 1}], (d.landing || []).map(function (r) {
+                    return [esc(r.path), esc(ctx.int(r.sessions)), esc(ctx.int(r.purchases))];
+                }));
+                break;
+            case 'funnel':
+                var st = d.steps || [], first = (st[0] || {}).users || 0;
+                body += first ? '<div class="smcd-fun">' + st.map(function (sp, i) {
+                    var prev = i ? st[i - 1].users : 0;
+                    return '<div class="smcd-fs"><span>' + esc(ctx.t('fn_' + sp.key)) + '</span><div>' + fbar(sp.users, first, i * 80, ctx) + '</div>'
+                        + '<span class="dr">' + (i && prev ? esc(ctx.t('step_drop', ctx.pct(Math.max(0, (1 - sp.users / prev) * 100)))) : '') + '</span></div>';
+                }).join('') + '</div>' : empty(ctx);
+                break;
+            case 'devices':
+                rows = d.rows || []; max = Math.max.apply(null, rows.map(function (r) { return r.sessions; }).concat([1]));
+                body += '<div class="smcd-two"><div>' + table([{h: ctx.t('device')}, {h: ctx.t('sessions'), r: 1}, {h: ctx.t('revenue'), r: 1}], rows.map(function (r, i) {
+                    return [esc(r.device), bar(r.sessions, max, i) + esc(ctx.int(r.sessions)), esc(money(r.revenue))];
+                })) + '</div><div>' + table([{h: ctx.t('browser')}, {h: ctx.t('sessions'), r: 1}], (d.browsers || []).map(function (r) {
+                    return [esc(r.browser), esc(ctx.int(r.sessions))];
+                })) + '</div></div>';
+                break;
+            case 'geo':
+                body += '<div class="smcd-two"><div>' + table([{h: ctx.t('country')}, {h: ctx.t('sessions'), r: 1}, {h: ctx.t('users'), r: 1}], (d.countries || []).map(function (r) {
+                    return [esc(r.country), esc(ctx.int(r.sessions)), esc(ctx.int(r.users))];
+                })) + '</div><div>' + table([{h: ctx.t('city')}, {h: ctx.t('sessions'), r: 1}], (d.cities || []).map(function (r) {
+                    return [esc(r.city) + ' <small>' + esc(r.country) + '</small>', esc(ctx.int(r.sessions))];
+                })) + '</div></div>';
+                break;
+            default:
+                rows = d.rows || []; max = Math.max.apply(null, rows.map(function (r) { return r.sessions; }).concat([1]));
+                body += table([{h: ctx.t('channel')}, {h: ctx.t('sessions'), r: 1}, {h: ctx.t('purchases'), r: 1}, {h: ctx.t('revenue'), r: 1}], rows.map(function (r, i) {
+                    return [esc(r.channel), bar(r.sessions, max, i) + esc(ctx.int(r.sessions)), esc(ctx.int(r.purchases)), esc(money(r.revenue))];
+                })) + ((d.campaigns || []).length ? '<h4 class="smcd-sub">' + esc(ctx.t('campaign')) + '</h4>' + table([{h: ctx.t('campaign')}, {h: ctx.t('sessions'), r: 1}, {h: ctx.t('purchases'), r: 1}, {h: ctx.t('revenue'), r: 1}], d.campaigns.map(function (r) {
+                    return [esc(r.name), esc(ctx.int(r.sessions)), esc(ctx.int(r.purchases)), esc(money(r.revenue))];
+                })) : '');
+            }
+            if (d.revenue_currency && (tab === 'sources' || tab === 'devices')) { body += '<p class="smcd-warn" style="color:var(--ink3)">' + esc(ctx.t('ga4_currency', d.revenue_currency)) + '</p>'; }
+            body += stamp(d, ctx);
+        }
+        tabbed(sec, 'traffic', Object.assign({}, d, {tab: tab}), ctx, body);
+    };
+
+    R.cloudflare = function (sec, d, ctx) {
+        var tab = d.tab || 'cf_traffic', body;
+        if (d.empty) { body = emptyExt(d, ctx); } else {
+            switch (tab) {
+            case 'security':
+                var sec3 = function (rows, key, title) { return table([{h: title}, {h: ctx.t('events'), r: 1}], (rows || []).map(function (r) { return [esc(r[key]), esc(ctx.int(r.events))]; })); };
+                body = '<div class="smcd-two"><div>' + sec3(d.by_action, 'action', ctx.t('action')) + sec3(d.by_source, 'source', ctx.t('source')) + '</div><div>' + sec3(d.by_country, 'country', ctx.t('country')) + '</div></div>';
+                break;
+            case 'vitals':
+                var vc = {good: 'var(--good)', needs_improvement: 'var(--warn)', poor: 'var(--bad)'}, v = d.verdicts || {};
+                var fmtV = {lcp: function (x) { return ctx.num(x / 1000) + ' s'; }, inp: function (x) { return ctx.int(x) + ' ms'; }, cls: function (x) { return ctx.num(x); }};
+                body = stats(['lcp', 'inp', 'cls'].map(function (k) {
+                    var x = v[k] || {};
+                    return [k.toUpperCase(), x.value === undefined ? '—' : fmtV[k](x.value), x.verdict ? ctx.t('v_' + x.verdict) : ''];
+                })) + '<div class="smcd-chips">' + ['lcp', 'inp', 'cls'].map(function (k) {
+                    var x = v[k] || {};
+                    return x.verdict ? '<span class="smcd-chip" style="--c:' + vc[x.verdict] + '">' + k.toUpperCase() + ' · ' + esc(ctx.t('v_' + x.verdict)) + '</span>' : '';
+                }).join(' ') + '</div>' + table([{h: ctx.t('page')}, {h: 'LCP', r: 1}, {h: 'INP', r: 1}, {h: 'CLS', r: 1}], (d.pages || []).map(function (r) {
+                    return [esc(r.path), esc(fmtV.lcp(r.lcp_ms)), esc(fmtV.inp(r.inp_ms)), esc(fmtV.cls(r.cls))];
+                }));
+                break;
+            case 'errors':
+                var tt = d.totals || {};
+                body = stats([[ctx.t('errors_4xx'), ctx.int(tt.c4xx)], [ctx.t('errors_5xx'), ctx.int(tt.c5xx), ctx.t('pct_5xx', ctx.pct(tt.pct_5xx || 0))]])
+                    + table([{h: ctx.t('code')}, {h: ctx.t('requests'), r: 1}], (d.status || []).map(function (r) {
+                        return ['<span class="smcd-chip" style="--c:' + (r.code >= 500 ? 'var(--bad)' : 'var(--warn)') + '">' + esc(r.code) + '</span>', esc(ctx.int(r.requests))];
+                    }));
+                break;
+            default:
+                var to = d.totals || {}, days = d.days || [];
+                body = stats([[ctx.t('requests'), ctx.compact(to.requests)], [ctx.t('cached'), ctx.pct(to.cached_pct || 0), bytes(to.saved_bytes) + ' ' + ctx.t('saved')],
+                    [ctx.t('page_views'), ctx.compact(to.page_views)], [ctx.t('uniques'), ctx.compact(to.uniques)], [ctx.t('threats'), ctx.int(to.threats)]])
+                    + '<svg class="smcd-chart" data-role="cfchart"></svg>';
+            }
+            body += stamp(d, ctx);
+        }
+        tabbed(sec, 'cloudflare', Object.assign({}, d, {tab: tab}), ctx, body);
+        var svg = sec.querySelector('[data-role=cfchart]');
+        if (svg) {
+            var dd = d.days || [];
+            charts.stacked(svg, ctx.root, {buckets: dd.map(function (x) { return x.date; }), calm: ctx.calm, ax: ctx.compact, fmt: ctx.int,
+                label: function (b) { return ctx.bucketLabel(b, 'day'); },
+                series: [{label: ctx.t('cached'), values: dd.map(function (x) { return x.cached; })}, {label: ctx.t('not_cached'), values: dd.map(function (x) { return x.requests - x.cached; })}]});
+        }
+    };
+
     // ---------- advanced reports ----------
     var RTABS = ['stores', 'categories', 'customers', 'payments', 'cart', 'retention', 'refunds', 'shipping'];
 
@@ -539,7 +670,7 @@ define(['SMCstylus_Dashboard/js/charts'], function (charts) {
             body = '<p class="smcd-state">' + esc(ctx.t('last_n_days', d.days || 30)) + (first ? ' · ' + esc(ctx.t('cart_conversion', ctx.pct(((st[st.length - 1] || {}).n || 0) / first * 100))) : '') + '</p>'
                 + (first ? '<div class="smcd-fun">' + st.map(function (sp, i) {
                     var prev = i ? st[i - 1].n : 0;
-                    return '<div class="smcd-fs"><span>' + esc(ctx.t('f_' + sp.key)) + '</span><div><div class="bx" style="width:' + Math.max(3, sp.n / first * 100) + '%;animation-delay:' + (i * 90) + 'ms">' + esc(ctx.int(sp.n)) + '</div></div>'
+                    return '<div class="smcd-fs"><span>' + esc(ctx.t('f_' + sp.key)) + '</span><div>' + fbar(sp.n, first, i * 90, ctx) + '</div>'
                         + '<span class="dr">' + (i && prev ? esc(ctx.t('step_drop', ctx.pct((1 - sp.n / prev) * 100))) : '') + '</span></div>';
                 }).join('') + '</div>' : empty(ctx));
             break;

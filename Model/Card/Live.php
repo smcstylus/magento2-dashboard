@@ -16,9 +16,11 @@ use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Serialize\Serializer\Json;
 use SMCstylus\Dashboard\Model\Config;
+use SMCstylus\Dashboard\Model\Integration\Realtime;
 use SMCstylus\Dashboard\Model\Query\Filter;
 use SMCstylus\Dashboard\Model\Query\PeriodResolver;
 use SMCstylus\Dashboard\Model\Rate\Converter;
+use SMCstylus\MainCore\Logger\LoggerManager;
 
 class Live extends AbstractCard
 {
@@ -37,6 +39,10 @@ class Live extends AbstractCard
     private CacheInterface $cache;
     /** @var Json */
     private Json $json;
+    /** @var Realtime */
+    private Realtime $realtime;
+    /** @var LoggerManager */
+    private LoggerManager $loggerManager;
 
     /**
      * @param ResourceConnection $resource
@@ -46,6 +52,8 @@ class Live extends AbstractCard
      * @param ScopeConfigInterface $scopeConfig
      * @param CacheInterface $cache
      * @param Json $json
+     * @param Realtime $realtime
+     * @param LoggerManager $loggerManager
      */
     public function __construct(
         ResourceConnection $resource,
@@ -54,7 +62,9 @@ class Live extends AbstractCard
         Converter $converter,
         ScopeConfigInterface $scopeConfig,
         CacheInterface $cache,
-        Json $json
+        Json $json,
+        Realtime $realtime,
+        LoggerManager $loggerManager
     ) {
         parent::__construct($resource, $periods);
         $this->config = $config;
@@ -62,6 +72,8 @@ class Live extends AbstractCard
         $this->scopeConfig = $scopeConfig;
         $this->cache = $cache;
         $this->json = $json;
+        $this->realtime = $realtime;
+        $this->loggerManager = $loggerManager;
     }
 
     public function code(): string
@@ -101,6 +113,39 @@ class Live extends AbstractCard
             'currency' => $filter->currency,
             'events' => array_slice($events, 0, self::MAX_EVENTS),
             'cursor' => $this->iso($now),
+        ] + $this->ga4Now();
+    }
+
+    /**
+     * GA4 real-time visitors (Realtime caches 60 s); no keys at all when GA4 is off.
+     *
+     * @return array{visitors_now?: int|null, pages_now?: array, realtime_error?: bool}
+     */
+    private function ga4Now(): array
+    {
+        if (!$this->config->isGa4Enabled()) {
+            return [];
+        }
+        try {
+            $rt = $this->realtime->now();
+        } catch (\Throwable $e) {
+            // the rest of the Live card must still answer; class name only (a message could carry a secret)
+            $this->loggerManager->getForModule('SMCstylus_Dashboard')->error('GA4 realtime failed: ' . get_class($e));
+            return ['visitors_now' => null, 'pages_now' => [], 'realtime_error' => true];
+        }
+        if (!($rt['enabled'] ?? false)) {
+            return [];
+        }
+        $pages = [];
+        foreach (array_slice($rt['screens'] ?? [], 0, 5) as [$page, $users]) {
+            $pages[] = ['page' => (string)$page, 'users' => (int)$users];
+        }
+        $failed = isset($rt['error']) || !isset($rt['devices']);
+        // every active user has exactly one device category, so their sum is the total
+        return [
+            'visitors_now' => $failed ? null : array_sum(array_column($rt['devices'], 1)),
+            'pages_now' => $pages,
+            'realtime_error' => $failed,
         ];
     }
 

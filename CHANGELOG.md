@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.2.0] - 2026-11-02
+
+### Added
+- Optional Google Analytics 4 connection (service-account key, stored encrypted): a Traffic card with sources and campaigns, pages and landing pages, the shop funnel from visit to purchase, devices and browsers, countries and cities; visitors and pages right now on the Live card.
+- Optional Cloudflare connection (API token with Analytics Read, stored encrypted): a Cloudflare card with traffic and cache, security events, real-user speed (Web Vitals) and errors; cache and 5xx share on the Health card.
+- A "Test connection" button for each service; data is fetched by cron once an hour (realtime visitors every minute at most), never when the dashboard opens, and secrets never reach logs or the browser.
+- A permission for each new card, granted at installation to the roles that already see the dashboard.
+
+### Changed
+- Funnel bars show their number beside the bar when it is too short to hold it.
+
 ## [1.1.0] - 2026-11-01
 
 ### Added

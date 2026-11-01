@@ -59,5 +59,17 @@
         "index": {
             "CUSTOMER_ENTITY_CREATED_AT": true
         }
+    },
+    "smcstylus_dashboard_external": {
+        "column": {
+            "source": true,
+            "report": true,
+            "range_key": true,
+            "payload": true,
+            "fetched_at": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
     }
 }

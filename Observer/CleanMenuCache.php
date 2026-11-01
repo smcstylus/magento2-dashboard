@@ -14,8 +14,10 @@ namespace SMCstylus\Dashboard\Observer;
 use Magento\Backend\Model\Menu\Config as MenuConfig;
 use Magento\Framework\App\Cache\Type\Config as ConfigCache;
 use Magento\Framework\App\Cache\TypeListInterface;
+use Magento\Framework\App\CacheInterface;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
+use SMCstylus\Dashboard\Model\Integration\Ga4Client;
 
 class CleanMenuCache implements ObserverInterface
 {
@@ -25,12 +27,17 @@ class CleanMenuCache implements ObserverInterface
     /** @var TypeListInterface */
     private TypeListInterface $cacheTypes;
 
+    /** @var CacheInterface */
+    private CacheInterface $cache;
+
     /**
      * @param ConfigCache $configCache
      * @param TypeListInterface $cacheTypes
+     * @param CacheInterface $cache
      */
-    public function __construct(ConfigCache $configCache, TypeListInterface $cacheTypes)
+    public function __construct(ConfigCache $configCache, TypeListInterface $cacheTypes, CacheInterface $cache)
     {
+        $this->cache = $cache;
         $this->configCache = $configCache;
         $this->cacheTypes = $cacheTypes;
     }
@@ -51,5 +58,7 @@ class CleanMenuCache implements ObserverInterface
         $this->configCache->remove(MenuConfig::CACHE_MENU_OBJECT);
         // the rendered menu HTML is cached too
         $this->cacheTypes->cleanType('block_html');
+        // a changed service-account key must not keep using the old access token
+        $this->cache->clean([Ga4Client::TOKEN_TAG]);
     }
 }

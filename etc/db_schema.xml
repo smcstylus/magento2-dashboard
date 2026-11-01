@@ -64,6 +64,18 @@
         <constraint xsi:type="foreign" referenceId="SMCSTYLUS_DASHBOARD_USER_PREF_USER_ID_ADMIN_USER_USER_ID"
                     table="smcstylus_dashboard_user_pref" column="user_id" referenceTable="admin_user" referenceColumn="user_id" onDelete="CASCADE"/>
     </table>
+    <table name="smcstylus_dashboard_external" resource="default" engine="innodb" comment="SMCstylus Dashboard GA4 and Cloudflare report payloads">
+        <column xsi:type="varchar" name="source" length="16" nullable="false" comment="ga4 or cloudflare"/>
+        <column xsi:type="varchar" name="report" length="64" nullable="false" comment="Report"/>
+        <column xsi:type="varchar" name="range_key" length="32" nullable="false" comment="Range"/>
+        <column xsi:type="mediumtext" name="payload" nullable="false" comment="JSON"/>
+        <column xsi:type="timestamp" name="fetched_at" nullable="false" default="CURRENT_TIMESTAMP" comment="Fetched at (UTC)"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="source"/>
+            <column name="report"/>
+            <column name="range_key"/>
+        </constraint>
+    </table>
     <!-- Live card polling: range scans on quote.updated_at and customer_entity.created_at (module-owned indexes on core tables) -->
     <table name="quote">
         <index referenceId="SMCSTYLUS_DASHBOARD_QUOTE_UPDATED_AT" indexType="btree">

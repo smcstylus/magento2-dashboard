@@ -36,6 +36,8 @@
                             <resource id="SMCstylus_Dashboard::card_catalog" title="Categories, unsold products, pending reviews" sortOrder="170"/>
                             <resource id="SMCstylus_Dashboard::card_audience" title="New vs returning, newsletter, cities" sortOrder="180"/>
                             <resource id="SMCstylus_Dashboard::card_todo" title="To do (unshipped orders, open returns)" sortOrder="190"/>
+                            <resource id="SMCstylus_Dashboard::card_traffic" title="Traffic (Google Analytics)" sortOrder="192"/>
+                            <resource id="SMCstylus_Dashboard::card_cloudflare" title="Cloudflare" sortOrder="195"/>
                             <resource id="SMCstylus_Dashboard::card_reports" title="Advanced reports" sortOrder="200"/>
                             <resource id="SMCstylus_Dashboard::card_other" title="Blocks from other modules" sortOrder="210"/>
                         </resource>

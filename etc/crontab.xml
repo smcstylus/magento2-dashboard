@@ -21,5 +21,8 @@
         <job name="smcstylus_dashboard_aggregate_nightly" instance="SMCstylus\Dashboard\Cron\Aggregate" method="nightly">
             <schedule>20 2 * * *</schedule>
         </job>
+        <job name="smcstylus_dashboard_external" instance="SMCstylus\Dashboard\Cron\FetchExternal" method="execute">
+            <schedule>7 * * * *</schedule>
+        </job>
     </group>
 </config>

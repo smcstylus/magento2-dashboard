@@ -15,6 +15,8 @@ use Magento\Framework\App\Cache\TypeListInterface;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Module\Manager as ModuleManager;
+use SMCstylus\Dashboard\Model\Config;
+use SMCstylus\Dashboard\Model\Integration\Store;
 use SMCstylus\Dashboard\Model\Query\Filter;
 use SMCstylus\Dashboard\Model\Query\PeriodResolver;
 
@@ -24,6 +26,9 @@ class Health extends AbstractCard
     private const CRON_WARN_MINUTES = 60;
     private const ERRORS_WARN_BELOW = 10;
     private const FEED_OK_HOURS = 48;
+    private const CF_CACHE_OK_PCT = 50;
+    private const CF_5XX_OK_PCT = 0.5;
+    private const CF_5XX_WARN_PCT = 2;
 
     /** @var ModuleManager */
     private ModuleManager $modules;
@@ -31,6 +36,10 @@ class Health extends AbstractCard
     private TypeListInterface $cacheTypes;
     /** @var DirectoryList */
     private DirectoryList $dirs;
+    /** @var Config */
+    private Config $config;
+    /** @var Store */
+    private Store $store;
 
     /**
      * @param ResourceConnection $resource
@@ -38,18 +47,24 @@ class Health extends AbstractCard
      * @param ModuleManager $moduleManager
      * @param TypeListInterface $cacheTypes
      * @param DirectoryList $dirs
+     * @param Config $config
+     * @param Store $store
      */
     public function __construct(
         ResourceConnection $resource,
         PeriodResolver $periods,
         ModuleManager $moduleManager,
         TypeListInterface $cacheTypes,
-        DirectoryList $dirs
+        DirectoryList $dirs,
+        Config $config,
+        Store $store
     ) {
         parent::__construct($resource, $periods);
         $this->modules = $moduleManager;
         $this->cacheTypes = $cacheTypes;
         $this->dirs = $dirs;
+        $this->config = $config;
+        $this->store = $store;
     }
 
     public function code(): string
@@ -91,10 +106,52 @@ class Health extends AbstractCard
             $ts = $pub ? (int)strtotime($pub . ' UTC') : null;
             $rows[] = $this->row('product_feed', $ts !== null && $now - $ts < self::FEED_OK_HOURS * 3600 ? 'ok' : 'warn', null, $ts);
         }
-        return ['rows' => $rows];
+        return ['rows' => array_merge($rows, $this->cloudflareRows())];
     }
 
-    private function row(string $key, string $status, ?int $value, ?int $at): array
+    /**
+     * Cache hit rate and 5xx share of the last 7 days, from the hourly Cloudflare store; nothing when off or not fetched yet.
+     * An optional row never goes beyond warn (cf_cache); a 5xx share is a real shop problem, so it can be error.
+     *
+     * @return array[]
+     */
+    private function cloudflareRows(): array
+    {
+        if (!$this->config->isCloudflareEnabled()) {
+            return [];
+        }
+        $rows = [];
+        $traffic = $this->store->get('cloudflare', 'traffic', '7d');
+        if ($traffic !== null && isset($traffic['payload']['days'])) {
+            $req = 0;
+            $cached = 0;
+            foreach ($traffic['payload']['days'] as $d) {
+                $req += (int)($d['sum']['requests'] ?? 0);
+                $cached += (int)($d['sum']['cachedRequests'] ?? 0);
+            }
+            $pct = $req > 0 ? round($cached / $req * 100, 1) : 0.0;
+            $rows[] = $this->row('cf_cache', $pct >= self::CF_CACHE_OK_PCT ? 'ok' : 'warn', $pct, $this->fetchedAt($traffic));
+        }
+        $status = $this->store->get('cloudflare', 'status', '7d');
+        if ($status !== null && isset($status['payload']['rows'])) {
+            $all = 0;
+            $err = 0;
+            foreach ($status['payload']['rows'] as $r) {
+                $all += (int)($r['requests'] ?? 0);
+                $err += (int)($r['edgeResponseStatus'] ?? 0) >= 500 ? (int)($r['requests'] ?? 0) : 0;
+            }
+            $pct = $all > 0 ? round($err / $all * 100, 2) : 0.0;
+            $rows[] = $this->row('cf_5xx', $pct < self::CF_5XX_OK_PCT ? 'ok' : ($pct < self::CF_5XX_WARN_PCT ? 'warn' : 'error'), $pct, $this->fetchedAt($status));
+        }
+        return $rows;
+    }
+
+    private function fetchedAt(array $stored): int
+    {
+        return (int)strtotime($stored['fetched_at'] . ' UTC');
+    }
+
+    private function row(string $key, string $status, int|float|null $value, ?int $at): array
     {
         return ['key' => $key, 'status' => $status, 'value' => $value, 'at' => $at === null ? null : gmdate('Y-m-d\TH:i:s\Z', $at)];
     }

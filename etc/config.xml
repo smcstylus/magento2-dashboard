@@ -26,6 +26,10 @@
             <flow>
                 <stuck_days>7</stuck_days>
             </flow>
+            <integrations>
+                <ga4_enabled>0</ga4_enabled>
+                <cloudflare_enabled>0</cloudflare_enabled>
+            </integrations>
             <signals>
                 <low_stock_qty>5</low_stock_qty>
                 <stock_days_warning>10</stock_days_warning>
