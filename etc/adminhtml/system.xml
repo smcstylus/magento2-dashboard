@@ -123,12 +123,14 @@
                 </field>
                 <field id="ga4_property_id" translate="label comment" type="text" sortOrder="20" showInDefault="1">
                     <label>GA4 Property ID</label>
+                    <frontend_model>SMCstylus\MainCore\Block\Adminhtml\System\Config\NoAutofill</frontend_model>
                     <validate>validate-digits</validate>
                     <comment>Numbers only (GA4 Admin > Property details).</comment>
                     <depends><field id="ga4_enabled">1</field></depends>
                 </field>
                 <field id="ga4_credentials" translate="label comment" type="obscure" sortOrder="30" showInDefault="1">
                     <label>Service Account Key (JSON)</label>
+                    <frontend_model>SMCstylus\MainCore\Block\Adminhtml\System\Config\NoAutofill</frontend_model>
                     <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
                     <comment>Paste the JSON key of a service account that has Viewer access to the property. Leave the stars to keep the saved key.</comment>
                     <depends><field id="ga4_enabled">1</field></depends>
@@ -155,11 +157,13 @@
                 </field>
                 <field id="cloudflare_site_tag" translate="label comment" type="text" sortOrder="67" showInDefault="1">
                     <label>Cloudflare Web Analytics Site Tag</label>
+                    <frontend_model>SMCstylus\MainCore\Block\Adminhtml\System\Config\NoAutofill</frontend_model>
                     <comment>Optional, only for Web Vitals. In Cloudflare, Web Analytics > Manage site: the site tag is in the JavaScript snippet (data-cf-beacon token). Empty: Web Vitals stay hidden.</comment>
                     <depends><field id="cloudflare_enabled">1</field></depends>
                 </field>
                 <field id="cloudflare_token" translate="label comment" type="obscure" sortOrder="70" showInDefault="1">
                     <label>Cloudflare API Token</label>
+                    <frontend_model>SMCstylus\MainCore\Block\Adminhtml\System\Config\NoAutofill</frontend_model>
                     <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
                     <comment>A token with Analytics > Read for the zone. Leave the stars to keep the saved token.</comment>
                     <depends><field id="cloudflare_enabled">1</field></depends>

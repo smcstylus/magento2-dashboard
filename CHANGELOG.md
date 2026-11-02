@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.1] - 2026-11-02
+
+### Fixed
+
+- Google Analytics and Cloudflare settings: the browser no longer fills the property id, site tag, key or token with the administrator's saved login. Needs SMCstylus Main Core 1.21.0.
+
 ## [1.2.0] - 2026-11-02
 
 ### Added
