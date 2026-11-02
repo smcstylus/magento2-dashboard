@@ -34,13 +34,13 @@ class Traffic extends AbstractIntegrationCard
 
     protected function tabs(): array
     {
-        return ['sources', 'pages', 'funnel', 'devices', 'geo'];
+        return ['sources', 'pages', 'funnel', 'devices', 'geo', 'products'];
     }
 
     protected function build(string $tab, string $range, Filter $filter): array|string
     {
         // the first report of a tab decides the empty state; the others (and the overview) just stay empty when missing
-        $main = $this->load($tab, $range);
+        $main = $this->load(['products' => 'items'][$tab] ?? $tab, $range);
         if (is_string($main)) {
             return $main;
         }
@@ -149,6 +149,21 @@ class Traffic extends AbstractIntegrationCard
         }
         return ['countries' => $this->top($co, 10), 'cities' => $this->top($ci, 10)];
     }
+
+    /** Products from the GA4 e-commerce events: viewed, added to cart, bought, revenue (1.5.0). */
+    private function products(array $p): array
+    {
+        $rows = [];
+        foreach ($this->rows($p) as [$d, $m]) {
+            if (($d[0] ?? '') === '' || $d[0] === '(not set)') {
+                continue;
+            }
+            $rows[] = ['name' => $d[0], 'viewed' => (int)$m[0], 'added' => (int)$m[1], 'bought' => (int)$m[2], 'revenue' => round($m[3], 2),
+                'view_to_buy_pct' => $m[0] > 0 ? round($m[2] / $m[0] * 100, 1) : null];
+        }
+        return ['rows' => $rows];
+    }
+
 
     /** @return array[] biggest sessions first, max $n */
     private function top(array $rows, int $n): array

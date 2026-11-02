@@ -43,9 +43,9 @@ attention today.
 | 🧭 **What needs attention** | Targets by month with a monthly view and forecast and a year view month by month, automatic insights (stuck orders, searches with no result, stock running out, products taking off, abandoned carts), order flow by status, paid orders not shipped. |
 | 🗺️ **Where and when** | Sales map (zoom and drag), buying hours by weekday, top cities, new vs returning customers, coupons, refunds, payment and shipping methods, customer groups, categories. |
 | 📈 **Advanced reports** | Sales by store, categories, new vs returning customers, payments, cart-to-order funnel, retention by month, refunds and delivery times over 6 months, 12 months or 3 years. |
-| 🌐 **Traffic and edge (optional)** | Connect Google Analytics 4 for sources, pages, the visit-to-purchase funnel, devices, countries and visitors right now; connect Cloudflare for traffic, cache, security events, real-user speed and errors. |
+| 🌐 **Traffic and edge (optional)** | Connect Google Analytics 4 for sources and campaigns with their conversion, pages, products viewed / added to cart / bought, the visit-to-purchase funnel, devices, countries and visitors right now; connect Cloudflare for traffic, the most requested URLs and those answered 404 or 5xx, cache, security events, real-user speed and errors. |
 | ⚡ **Live and health** | Logged-in customers, active carts and orders today, a live feed, plus cron, indexers, cache and error reports at a glance. |
-| 🎨 **Made for each user** | Five themes (Aurora, Vision, Mono, Classic, Clear), frame or full screen, animations on or off, a switch per card and the cards in the order you drag them into — saved per admin user. Roles decide which cards each user may see. |
+| 🎨 **Made for each user** | Five themes (Aurora, Vision, Mono, Classic, Clear), frame or full screen, animations on or off, a switch per card and the cards in the order you drag them into — saved per admin user. An icon on each card says where its data comes from (Magento, Google Analytics or Cloudflare). Roles decide which cards each user may see. |
 
 **Themes**
 

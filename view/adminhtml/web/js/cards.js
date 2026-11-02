@@ -457,8 +457,8 @@ define(['SMCstylus_Dashboard/js/charts'], function (charts) {
         audience: ['returning', 'newsletter', 'cities'],
         todo: ['unshipped', 'returns'],
         target: ['monthly', 'annual', 'stores'],
-        traffic: ['sources', 'pages', 'funnel', 'devices', 'geo'],
-        cloudflare: ['cf_traffic', 'security', 'vitals', 'errors']
+        traffic: ['sources', 'pages', 'funnel', 'devices', 'geo', 'products'],
+        cloudflare: ['cf_traffic', 'security', 'vitals', 'errors', 'urls']
     };
 
     function tabbed(sec, code, d, ctx, body) {
@@ -629,6 +629,13 @@ define(['SMCstylus_Dashboard/js/charts'], function (charts) {
                     return [esc(r.browser), esc(ctx.int(r.sessions))];
                 })) + '</div></div>';
                 break;
+            case 'products':
+                rows = d.rows || []; max = Math.max.apply(null, rows.map(function (r) { return r.viewed; }).concat([1]));
+                body += rows.length ? table([{h: ctx.t('product')}, {h: ctx.t('viewed'), r: 1}, {h: ctx.t('added_to_cart'), r: 1}, {h: ctx.t('bought'), r: 1}, {h: ctx.t('view_to_buy'), r: 1}, {h: ctx.t('revenue'), r: 1}], rows.map(function (r, i) {
+                    return [esc(r.name), bar(r.viewed, max, i) + esc(ctx.int(r.viewed)), esc(ctx.int(r.added)), esc(ctx.int(r.bought)),
+                        r.view_to_buy_pct === null ? '—' : esc(ctx.pct(r.view_to_buy_pct)), esc(money(r.revenue))];
+                })) : empty(ctx);
+                break;
             case 'geo':
                 body += '<div class="smcd-two"><div>' + table([{h: ctx.t('country')}, {h: ctx.t('sessions'), r: 1}, {h: ctx.t('users'), r: 1}], (d.countries || []).map(function (r) {
                     return [flag(r.iso2, ctx) + esc(r.country), esc(ctx.int(r.sessions)), esc(ctx.int(r.users))];
@@ -638,10 +645,11 @@ define(['SMCstylus_Dashboard/js/charts'], function (charts) {
                 break;
             default:
                 rows = d.rows || []; max = Math.max.apply(null, rows.map(function (r) { return r.sessions; }).concat([1]));
-                body += table([{h: ctx.t('channel')}, {h: ctx.t('sessions'), r: 1}, {h: ctx.t('purchases'), r: 1}, {h: ctx.t('revenue'), r: 1}], rows.map(function (r, i) {
-                    return [esc(r.channel), bar(r.sessions, max, i) + esc(ctx.int(r.sessions)), esc(ctx.int(r.purchases)), esc(money(r.revenue))];
-                })) + ((d.campaigns || []).length ? '<h4 class="smcd-sub">' + esc(ctx.t('campaign')) + '</h4>' + table([{h: ctx.t('campaign')}, {h: ctx.t('sessions'), r: 1}, {h: ctx.t('purchases'), r: 1}, {h: ctx.t('revenue'), r: 1}], d.campaigns.map(function (r) {
-                    return [esc(r.name), esc(ctx.int(r.sessions)), esc(ctx.int(r.purchases)), esc(money(r.revenue))];
+                var conv = function (r) { return r.sessions ? esc(ctx.pct(r.purchases / r.sessions * 100)) : '—'; };
+                body += table([{h: ctx.t('channel')}, {h: ctx.t('sessions'), r: 1}, {h: ctx.t('purchases'), r: 1}, {h: ctx.t('conversion'), r: 1}, {h: ctx.t('revenue'), r: 1}], rows.map(function (r, i) {
+                    return [esc(r.channel), bar(r.sessions, max, i) + esc(ctx.int(r.sessions)), esc(ctx.int(r.purchases)), conv(r), esc(money(r.revenue))];
+                })) + ((d.campaigns || []).length ? '<h4 class="smcd-sub">' + esc(ctx.t('campaign')) + '</h4>' + table([{h: ctx.t('campaign')}, {h: ctx.t('sessions'), r: 1}, {h: ctx.t('purchases'), r: 1}, {h: ctx.t('conversion'), r: 1}, {h: ctx.t('revenue'), r: 1}], d.campaigns.map(function (r) {
+                    return [esc(r.name), esc(ctx.int(r.sessions)), esc(ctx.int(r.purchases)), conv(r), esc(money(r.revenue))];
                 })) : '');
             }
             if (d.revenue_currency && (tab === 'sources' || tab === 'devices')) { body += '<p class="smcd-warn" style="color:var(--ink3)">' + esc(ctx.t('ga4_currency', d.revenue_currency)) + '</p>'; }
@@ -670,6 +678,18 @@ define(['SMCstylus_Dashboard/js/charts'], function (charts) {
                 }).join(' ') + '</div>' + table([{h: ctx.t('page')}, {h: 'LCP', r: 1}, {h: 'INP', r: 1}, {h: 'CLS', r: 1}], (d.pages || []).map(function (r) {
                     return [esc(r.path), esc(fmtV.lcp(r.lcp_ms)), esc(fmtV.inp(r.inp_ms)), esc(fmtV.cls(r.cls))];
                 }));
+                break;
+            case 'urls':
+                var plist = function (rows, title, withStatus) {
+                    var mx = Math.max.apply(null, (rows || []).map(function (r) { return r.requests; }).concat([1]));
+                    return '<h4 class="smcd-sub">' + esc(title) + '</h4>' + ((rows || []).length ? table([{h: ctx.t('page')}].concat(withStatus ? [{h: ctx.t('code')}] : []).concat([{h: ctx.t('requests'), r: 1}]), rows.map(function (r, i) {
+                        return [esc(r.path)].concat(withStatus ? ['<span class="smcd-chip" style="--c:' + (r.status >= 500 ? 'var(--bad)' : 'var(--warn)') + '">' + esc(r.status) + '</span>'] : [])
+                            .concat([bar(r.requests, mx, i) + esc(ctx.int(r.requests))]);
+                    })) : empty(ctx));
+                };
+                body = plist(d.top, ctx.t('most_requested'), false) + '<div class="smcd-two"><div>' + plist(d.not_found, ctx.t('not_found_404'), false)
+                    + '</div><div>' + plist(d.server_errors, ctx.t('server_errors_5xx'), true) + '</div></div>'
+                    + (d.limited ? '<p class="smcd-warn" style="color:var(--ink3)">' + esc(ctx.t('last_n_days', 30)) + '</p>' : '');
                 break;
             case 'errors':
                 var tt = d.totals || {};

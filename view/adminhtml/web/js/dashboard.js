@@ -151,9 +151,20 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
         function stateHtml(text, retry) {
             return '<p class="smcd-state">' + esc(text) + (retry ? '<button type="button" class="smcd-btn" data-role="retry">' + esc(t('retry')) + '</button>' : '') + '</p>';
         }
+        // where each card's data comes from: an icon in the card's corner, the name on hover (1.5.0)
+        var SOURCES = {traffic: ['ga4'], cloudflare: ['cloudflare'], live: ['magento', 'ga4'], health: ['magento', 'cloudflare']};
+        var SOURCE_ICON = {magento: 'ri-store-2-line', ga4: 'ri-google-fill', cloudflare: 'ri-cloud-fill'};
+        function sourceBadge(sec) {
+            if (!sec || sec.querySelector(':scope > .smcd-src')) { return; }
+            var list = SOURCES[sec.getAttribute('data-card')] || ['magento'];
+            sec.insertAdjacentHTML('beforeend', '<span class="smcd-src">' + list.map(function (s) {
+                return '<i class="' + SOURCE_ICON[s] + '" title="' + esc(t('src_' + s)) + '" aria-label="' + esc(t('src_' + s)) + '"></i>';
+            }).join('') + '</span>');
+        }
         function renderInto(sec, code, data, target) {
             var r = cards.render[code];
             if (r) { r(target || sec, data, ctx); }
+            sourceBadge(sec);
             last[code + (target ? ':pane' : '')] = {data: data, target: target};
         }
         function loadCard(sec, code, target, extra) {
@@ -201,6 +212,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
         var SCAN = ['map', 'hours', 'money', 'catalog', 'audience'], generation = {fast: 0, scan: 0};
         function failed(sec, code, j) {
             sec.innerHTML = '<h3>' + esc(t('c_' + code)) + '</h3>' + stateHtml(j && j.status === 403 ? t('denied') : t('failed'), !(j && j.status === 403));
+            sourceBadge(sec);
             var b = sec.querySelector('[data-role=retry]');
             if (b) { b.addEventListener('click', function () { loadCard(sec, code); }); }
         }
@@ -264,7 +276,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
             requestAnimationFrame(function () { requestAnimationFrame(function () { root.setAttribute('data-calm', calm); }); });
             Object.keys(last).forEach(function (k) {
                 var code = k.replace(':pane', ''), e = last[k], sec = root.querySelector('[data-card="' + code + '"]') || root.querySelector('[data-card="details"]');
-                if (sec && !sec.hidden && cards.render[code]) { cards.render[code](e.target || sec, e.data, ctx); }
+                if (sec && !sec.hidden && cards.render[code]) { cards.render[code](e.target || sec, e.data, ctx); sourceBadge(sec); }
             });
         }
 

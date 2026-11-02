@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0] - 2026-11-02
+
+### Added
+- Every card shows where its data comes from: a small Magento, Google Analytics or Cloudflare icon in its bottom corner, with the name on hover.
+- Traffic card (Google Analytics): a conversion column (purchases per session) for channels and campaigns, and a Products tab — views, added to cart, bought, view-to-purchase share and revenue per product.
+- Cloudflare card, URLs tab: the most requested addresses, the top addresses answered 404 and those answered 5xx (at most the last 30 days, the span Cloudflare keeps).
+
 ## [1.4.1] - 2026-11-02
 
 ### Fixed

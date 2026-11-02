@@ -34,6 +34,10 @@ class Fetcher
     private const CF_SECURITY = 'query($zone: string!, $from: Time!, $to: Time!) { viewer { zones(filter: {zoneTag: $zone}) {
   firewallEventsAdaptiveGroups(limit: 100, filter: {datetime_geq: $from, datetime_leq: $to}, orderBy: [count_DESC]) {
     count dimensions { action source clientCountryName } } } } }';
+    /** Paths by requests over a window, %s = extra filter (status); adaptive dataset, 30 days at most. */
+    private const CF_PATHS = 'query($zone: string!, $from: Time!, $to: Time!) { viewer { zones(filter: {zoneTag: $zone}) {
+  httpRequestsAdaptiveGroups(limit: 15, filter: {datetime_geq: $from, datetime_lt: $to%s}, orderBy: [count_DESC]) {
+    count dimensions { clientRequestPath edgeResponseStatus } } } } }';
     /** Web Analytics (RUM) datasets live under the account, filtered by the site tag. */
     private const CF_VITALS = 'query($account: string!, $site: string!, $from: Time!, $to: Time!) { viewer { accounts(filter: {accountTag: $account}) {
   rumWebVitalsEventsAdaptiveGroups(limit: 50, filter: {siteTag: $site, datetime_geq: $from, datetime_lt: $to}, orderBy: [count_DESC]) {
@@ -156,6 +160,9 @@ class Fetcher
                 'metrics' => $this->metrics(['sessions', 'purchaseRevenue']), 'orderBys' => $sessionsDesc, 'limit' => 50],
             'geo' => ['dateRanges' => $dr, 'dimensions' => [['name' => 'country'], ['name' => 'city'], ['name' => 'countryId']],
                 'metrics' => $this->metrics(['sessions', 'totalUsers']), 'orderBys' => $sessionsDesc, 'limit' => 20],
+            'items' => ['dateRanges' => $dr, 'dimensions' => [['name' => 'itemName']],
+                'metrics' => $this->metrics(['itemsViewed', 'itemsAddedToCart', 'itemsPurchased', 'itemRevenue']),
+                'orderBys' => [['metric' => ['metricName' => 'itemsViewed'], 'desc' => true]], 'limit' => 20],
             'overview' => ['dateRanges' => $dr, 'metrics' => $this->metrics(
                 ['sessions', 'totalUsers', 'newUsers', 'engagementRate', 'averageSessionDuration', 'screenPageViews']
             )],
@@ -249,6 +256,23 @@ class Fetcher
                 'from' => gmdate('Y-m-d\TH:i:s\Z', $now - 7 * 86400), 'to' => gmdate('Y-m-d\TH:i:s\Z', $now),
             ], 'accounts', 'rumWebVitalsEventsAdaptiveGroups', 'web_analytics');
         };
+        // after security and vitals: the paths come last in a run (1.5.0)
+        foreach (array_keys(self::RANGES) as $range) {
+            // paths: the adaptive dataset keeps 30 days, so the yearly range shows the last 30 days (limited)
+            $out[$range]['paths'] = function () use ($zone, $range): array {
+                $days = min(30, self::RANGES[$range]);
+                $vars = ['zone' => $zone, 'from' => gmdate('Y-m-d\TH:i:s\Z', time() - $days * 86400), 'to' => gmdate('Y-m-d\TH:i:s\Z')];
+                $out = ['limited' => $days < self::RANGES[$range]];
+                foreach (['top' => '', 'not_found' => ', edgeResponseStatus: 404', 'server_errors' => ', edgeResponseStatus_geq: 500'] as $k => $f) {
+                    $r = $this->optional(sprintf(self::CF_PATHS, $f), $vars, 'zones', 'httpRequestsAdaptiveGroups', 'plan');
+                    if (isset($r['unavailable'])) {
+                        return $r;
+                    }
+                    $out[$k] = $r['rows'];
+                }
+                return $out;
+            };
+        }
         return $out;
     }
 

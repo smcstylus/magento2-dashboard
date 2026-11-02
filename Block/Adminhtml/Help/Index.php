@@ -71,6 +71,9 @@ class Index extends AbstractHelp
                     (string)__('Money, Catalog, Audience and To do: coupons, refunds, payment and shipping methods, customer groups, top categories, products without sales, reviews to approve, new and returning customers, newsletter, top cities, paid orders not shipped and open returns.'),
                     (string)__('Paid, not shipped lists invoiced orders without a shipment after two days. A shop that moves its orders through statuses instead of shipments lists those statuses under Order Flow > Statuses That Need No Shipping, and those orders leave the list.'),
                     (string)__('In the funnels, the line under a step says which share of the step above went on, for example 60% of “Opened the cart”.'),
+                    (string)__('The icon in the bottom corner of a card says where its data comes from: Magento, Google Analytics or Cloudflare; hover it for the name.'),
+                    (string)__('Traffic (Google Analytics): conversion of each channel and campaign (purchases per session) and a Products tab with how often each product was viewed, added to the cart and bought, and its revenue.'),
+                    (string)__('Cloudflare, URLs tab: the most requested addresses, the addresses answered “not found” (404) and those answered with a server error (5xx), over at most the last 30 days.'),
                 ]],
             ]],
             ['id' => 'currency', 'title' => (string)__('3. Currency'), 'blocks' => [

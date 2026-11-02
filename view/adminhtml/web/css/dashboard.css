@@ -426,3 +426,7 @@ body:has(.smcd[data-layout="full"]) .page-wrapper::before{display:none}
 .smcd-tsb{grid-column:1/-1;display:block;height:5px;border-radius:3px;background:var(--track);overflow:hidden;margin-top:3px}
 .smcd-tsb>i{display:block;height:100%;background:linear-gradient(90deg,var(--a1),var(--a2));border-radius:3px}
 .smcd-ts.smcd-tsall h4{color:var(--a1)}
+/* data source of a card (1.5.0): bottom-right corner, quiet */
+.smcd-src{position:absolute;right:10px;bottom:8px;display:flex;gap:5px;font-size:13px;color:var(--ink3);opacity:.55;z-index:2}
+.smcd-src i{cursor:help}
+.smcd-t:hover .smcd-src{opacity:.9}

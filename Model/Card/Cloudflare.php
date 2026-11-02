@@ -35,17 +35,18 @@ class Cloudflare extends AbstractIntegrationCard
 
     protected function tabs(): array
     {
-        return ['traffic', 'security', 'vitals', 'errors'];
+        return ['traffic', 'security', 'vitals', 'errors', 'urls'];
     }
 
     protected function build(string $tab, string $range, Filter $filter): array|string
     {
-        $main = $this->load($tab === 'errors' ? 'status' : $tab, $range);
+        $main = $this->load(['errors' => 'status', 'urls' => 'paths'][$tab] ?? $tab, $range);
         if (is_string($main)) {
             return $main;
         }
         [$p, $used, $at] = $main;
         $data = $this->{$tab}($p, $used);
+
         return is_string($data) ? $data : ['range' => $used, 'fetched_at' => $at] + $data;
     }
 
@@ -70,6 +71,26 @@ class Cloudflare extends AbstractIntegrationCard
         $pct = $t['requests'] > 0 ? round($t['cached'] / $t['requests'] * 100, 1) : 0.0;
         unset($t['cached']);
         return ['days' => $days, 'totals' => ['requests' => $t['requests'], 'cached_pct' => $pct] + array_slice($t, 1), 'limited' => (bool)($p['limited'] ?? false)];
+    }
+
+
+    /** Most requested paths, and the paths answered 404 or 5xx (1.5.0). */
+    private function urls(array $p): array|string
+    {
+        if (isset($p['unavailable'])) {
+            return 'plan';
+        }
+        $map = static fn(array $rows): array => array_map(static fn(array $r): array => [
+            'path' => (string)($r['dimensions']['clientRequestPath'] ?? ''), 'status' => (int)($r['dimensions']['edgeResponseStatus'] ?? 0), 'requests' => (int)($r['count'] ?? 0),
+        ], $rows);
+        // the top list is grouped by path and status: add up a path's statuses
+        $top = [];
+        foreach ($map($p['top'] ?? []) as $r) {
+            $top[$r['path']] = ['path' => $r['path'], 'requests' => ($top[$r['path']]['requests'] ?? 0) + $r['requests']];
+        }
+        usort($top, static fn(array $a, array $b): int => $b['requests'] <=> $a['requests']);
+        return ['top' => array_values($top), 'not_found' => $map($p['not_found'] ?? []), 'server_errors' => $map($p['server_errors'] ?? []),
+            'limited' => (bool)($p['limited'] ?? false)];
     }
 
     private function security(array $p): array|string
