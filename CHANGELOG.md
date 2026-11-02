@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0] - 2026-11-02
+
+### Added
+- Live card: a new order or a payment canceled before it went through links to the order page ("New order #… · RON 1,286").
+- Live card: each page in "Pages being read now" opens that page of the shop (address from Google Analytics, last 7 days; a new hourly report maps titles to addresses).
+- Live card: hovering "Visitors now" shows the countries of the visitors and how many from each.
+
 ## [1.6.1] - 2026-11-02
 
 ### Fixed

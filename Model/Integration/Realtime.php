@@ -61,7 +61,10 @@ class Realtime
             $data = [
                 'enabled' => true,
                 'screens' => $this->rows($this->ga4->runRealtime($users('unifiedScreenName', 5))),
-                'countries' => $this->rows($this->ga4->runRealtime($users('country', 5))),
+                'countries' => $this->countries($this->ga4->runRealtime([
+                    'dimensions' => [['name' => 'country'], ['name' => 'countryId']], 'metrics' => [['name' => 'activeUsers']],
+                    'orderBys' => [['metric' => ['metricName' => 'activeUsers'], 'desc' => true]], 'limit' => 10,
+                ])),
                 'devices' => $this->rows($this->ga4->runRealtime($users('deviceCategory', 5))),
                 'events' => $this->rows($this->ga4->runRealtime($this->eventsBody())),
                 'fetched_at' => time(),
@@ -84,6 +87,18 @@ class Realtime
             'dimensionFilter' => ['filter' => ['fieldName' => 'eventName', 'inListFilter' => ['values' => ['add_to_cart', 'purchase']]]],
             'minuteRanges' => [['startMinutesAgo' => 29, 'endMinutesAgo' => 0]],
         ];
+    }
+
+    /**
+     * @return array<int, array{0: string, 1: int, 2: string}> name, active users, ISO code
+     */
+    private function countries(array $resp): array
+    {
+        $out = [];
+        foreach ($resp['rows'] ?? [] as $row) {
+            $out[] = [(string)($row['dimensionValues'][0]['value'] ?? ''), (int)($row['metricValues'][0]['value'] ?? 0), (string)($row['dimensionValues'][1]['value'] ?? '')];
+        }
+        return $out;
     }
 
     private function rows(array $resp): array

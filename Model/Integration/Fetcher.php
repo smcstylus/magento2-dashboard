@@ -166,7 +166,11 @@ class Fetcher
             'overview' => ['dateRanges' => $dr, 'metrics' => $this->metrics(
                 ['sessions', 'totalUsers', 'newUsers', 'engagementRate', 'averageSessionDuration', 'screenPageViews']
             )],
-        ];
+        ] + ($range === '7d' ? [
+            // realtime reports name pages by title only: this maps a title to its address for the Live card
+            'titles' => ['dateRanges' => $dr, 'dimensions' => [['name' => 'pageTitle'], ['name' => 'hostName'], ['name' => 'pagePath']],
+                'metrics' => $this->metrics(['screenPageViews']), 'orderBys' => $views, 'limit' => 500],
+        ] : []);
     }
 
     private function metrics(array $names): array

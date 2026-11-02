@@ -11,12 +11,14 @@ declare(strict_types=1);
 
 namespace SMCstylus\Dashboard\Model\Card;
 
+use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\App\CacheInterface;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Serialize\Serializer\Json;
 use SMCstylus\Dashboard\Model\Config;
 use SMCstylus\Dashboard\Model\Integration\Realtime;
+use SMCstylus\Dashboard\Model\Integration\Store;
 use SMCstylus\Dashboard\Model\Query\Filter;
 use SMCstylus\Dashboard\Model\Query\PeriodResolver;
 use SMCstylus\Dashboard\Model\Rate\Converter;
@@ -41,6 +43,12 @@ class Live extends AbstractCard
     private Json $json;
     /** @var Realtime */
     private Realtime $realtime;
+
+    /** @var UrlInterface */
+    private UrlInterface $url;
+
+    /** @var Store */
+    private Store $store;
     /** @var LoggerManager */
     private LoggerManager $loggerManager;
 
@@ -53,6 +61,8 @@ class Live extends AbstractCard
      * @param CacheInterface $cache
      * @param Json $json
      * @param Realtime $realtime
+     * @param UrlInterface $url
+     * @param Store $store
      * @param LoggerManager $loggerManager
      */
     public function __construct(
@@ -64,7 +74,9 @@ class Live extends AbstractCard
         CacheInterface $cache,
         Json $json,
         Realtime $realtime,
-        LoggerManager $loggerManager
+        LoggerManager $loggerManager,
+        UrlInterface $url,
+        Store $store
     ) {
         parent::__construct($resource, $periods);
         $this->config = $config;
@@ -74,6 +86,8 @@ class Live extends AbstractCard
         $this->json = $json;
         $this->realtime = $realtime;
         $this->loggerManager = $loggerManager;
+        $this->url = $url;
+        $this->store = $store;
     }
 
     public function code(): string
@@ -137,14 +151,20 @@ class Live extends AbstractCard
             return [];
         }
         $pages = [];
+        $links = $rt['screens'] ?? [] ? $this->titleLinks() : [];
         foreach (array_slice($rt['screens'] ?? [], 0, 5) as [$page, $users]) {
-            $pages[] = ['page' => (string)$page, 'users' => (int)$users];
+            $pages[] = ['page' => (string)$page, 'users' => (int)$users] + (isset($links[$page]) ? ['url' => $links[$page]] : []);
+        }
+        $countries = [];
+        foreach ($rt['countries'] ?? [] as $c) {
+            $countries[] = ['name' => (string)$c[0], 'users' => (int)$c[1], 'iso2' => (string)($c[2] ?? '')];
         }
         $failed = isset($rt['error']) || !isset($rt['devices']);
         // every active user has exactly one device category, so their sum is the total
         return [
             'visitors_now' => $failed ? null : array_sum(array_column($rt['devices'], 1)),
             'pages_now' => $pages,
+            'countries_now' => $failed ? [] : $countries,
             'realtime_error' => $failed,
         ];
     }
@@ -230,12 +250,12 @@ class Live extends AbstractCard
     private function orderEvents(Filter $filter, string $from, string $to): array
     {
         $rows = $this->resource->getConnection()->fetchAll(
-            'SELECT o.increment_id, o.created_at, o.grand_total, o.order_currency_code, s.code FROM ' . $this->table('sales_order') . ' o JOIN '
+            'SELECT o.entity_id, o.increment_id, o.created_at, o.grand_total, o.order_currency_code, s.code FROM ' . $this->table('sales_order') . ' o JOIN '
             . $this->table('store') . " s ON s.store_id = o.store_id WHERE o.state <> 'canceled' AND o.created_at > ? AND o.created_at <= ?"
             . $this->storeSql($filter, 'o.store_id') . ' ORDER BY o.created_at DESC LIMIT ' . self::MAX_EVENTS,
             [$from, $to]
         );
-        return array_map(fn(array $r) => ['type' => 'order', 'at' => $this->isoDb($r['created_at']), 'params' => [
+        return array_map(fn(array $r) => ['type' => 'order', 'at' => $this->isoDb($r['created_at']), 'url' => $this->orderUrl($r['entity_id']), 'params' => [
             'increment_id' => (string)$r['increment_id'], 'total' => (float)$r['grand_total'], 'currency' => (string)$r['order_currency_code'], 'store_code' => (string)$r['code'],
         ]], $rows);
     }
@@ -264,12 +284,12 @@ class Live extends AbstractCard
     private function failedPaymentEvents(Filter $filter, string $from, string $to): array
     {
         $rows = $this->resource->getConnection()->fetchAll(
-            'SELECT increment_id, updated_at, grand_total, order_currency_code FROM ' . $this->table('sales_order')
+            'SELECT entity_id, increment_id, updated_at, grand_total, order_currency_code FROM ' . $this->table('sales_order')
             . " WHERE state = 'canceled' AND store_id IS NOT NULL AND (total_invoiced IS NULL OR total_invoiced = 0) AND updated_at > ? AND updated_at <= ?"
             . $this->storeSql($filter, 'store_id') . ' ORDER BY updated_at DESC LIMIT ' . self::MAX_EVENTS,
             [$from, $to]
         );
-        return array_map(fn(array $r) => ['type' => 'failed_payment', 'at' => $this->isoDb($r['updated_at']), 'params' => [
+        return array_map(fn(array $r) => ['type' => 'failed_payment', 'at' => $this->isoDb($r['updated_at']), 'url' => $this->orderUrl($r['entity_id']), 'params' => [
             'increment_id' => (string)$r['increment_id'], 'total' => (float)$r['grand_total'], 'currency' => (string)$r['order_currency_code'],
         ]], $rows);
     }
@@ -315,5 +335,27 @@ class Live extends AbstractCard
         return array_map(fn(array $r) => ['type' => 'review', 'at' => $this->isoDb($r['created_at']), 'params' => [
             'product' => (string)$r['product'], 'status' => (string)$r['status_code'],
         ]], $rows);
+    }
+
+    /**
+     * Page title -> address, from the hourly GA4 report of the last 7 days (most viewed address per title).
+     *
+     * @return array<string, string>
+     */
+    private function titleLinks(): array
+    {
+        $links = [];
+        foreach ($this->store->get('ga4', 'titles', '7d')['payload']['rows'] ?? [] as $row) {
+            [$title, $host, $path] = array_map(static fn($v) => (string)($v['value'] ?? ''), array_pad($row['dimensionValues'] ?? [], 3, []));
+            if ($title !== '' && $host !== '' && str_starts_with($path, '/') && !isset($links[$title])) {
+                $links[$title] = 'https://' . $host . $path;
+            }
+        }
+        return $links;
+    }
+
+    private function orderUrl($orderId): string
+    {
+        return $this->url->getUrl('sales/order/view', ['order_id' => (int)$orderId]);
     }
 }

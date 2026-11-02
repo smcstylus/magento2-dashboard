@@ -390,7 +390,8 @@ define(['SMCstylus_Dashboard/js/charts'], function (charts) {
 
     function evHtml(ev, ctx) {
         var c = EV_COLOR[ev.type] || 'var(--a1)';
-        return '<div class="smcd-ev"><i class="dt" style="background:' + c + ';color:' + c + '"></i><div>' + esc(evText(ev, ctx))
+        var text = esc(evText(ev, ctx));
+        return '<div class="smcd-ev"><i class="dt" style="background:' + c + ';color:' + c + '"></i><div>' + (ev.url ? '<a href="' + esc(ev.url) + '">' + text + '</a>' : text)
             + '<small>' + esc(ctx.ago(ev.at)) + (ev.params && ev.params.store_code ? ' · ' + esc(ev.params.store_code) : '') + '</small></div></div>';
     }
 
@@ -399,9 +400,10 @@ define(['SMCstylus_Dashboard/js/charts'], function (charts) {
 
     /** First call renders everything; later polls only prepend new events and refresh the counters. */
     R.live = function (sec, d, ctx, poll) {
-        var ga = d.visitors_now !== undefined && d.visitors_now !== null ? '<div>' + esc(ctx.t('visitors_now')) + '<b class="num">' + esc(ctx.int(d.visitors_now)) + '</b></div>' : '';
+        var by = (d.countries_now || []).map(function (c) { return c.name + ': ' + ctx.int(c.users); }).join('\n');
+        var ga = d.visitors_now !== undefined && d.visitors_now !== null ? '<div' + (by ? ' title="' + esc(by) + '"' : '') + '>' + esc(ctx.t('visitors_now')) + '<b class="num">' + esc(ctx.int(d.visitors_now)) + '</b></div>' : '';
         var gp = (d.pages_now || []).length ? '<div class="smcd-pagesnow"><small>' + esc(ctx.t('pages_now')) + '</small>' + d.pages_now.map(function (p) {
-            return '<div><span>' + esc(p.page) + '</span><b class="num">' + esc(ctx.int(p.users)) + '</b></div>';
+            return '<div><span>' + (p.url ? '<a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.page) + '</a>' : esc(p.page)) + '</span><b class="num">' + esc(ctx.int(p.users)) + '</b></div>';
         }).join('') + '</div>' : '';
         var bar = '<div class="smcd-livebar">' + ga + '<div>' + esc(ctx.t('logged_in')) + '<b class="num">' + esc(ctx.int(d.logged_in_now)) + '</b></div>'
             + '<div>' + esc(ctx.t('active_carts')) + '<b class="num">' + esc(ctx.int(d.active_carts.count)) + '</b><small>' + esc(ctx.money(d.active_carts.value)) + '</small></div>'
