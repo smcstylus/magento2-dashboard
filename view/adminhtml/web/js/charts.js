@@ -269,12 +269,28 @@ define([], function () {
         });
     }
 
+    /**
+     * Bottom labels that would run into each other are turned: 45 degrees, or 90 when the slots are very narrow.
+     * Returns the room they need under the plot and a function drawing one label at x.
+     */
+    function xAxis(svg, root, texts, slot, H) {
+        var wide = Math.max.apply(null, texts.map(function (t) { return String(t).length; }).concat([0])) * 6.2;
+        var rot = wide <= slot * 0.9 ? 0 : (slot >= 20 ? 45 : 90);
+        var B = rot ? Math.ceil(wide * (rot === 90 ? 1 : 0.72)) + 16 : 26;
+        return {B: B, draw: function (x, text) {
+            var a = rot ? {x: x, y: H - B + 14, 'text-anchor': 'end', transform: 'rotate(-' + rot + ' ' + x + ' ' + (H - B + 14) + ')'} : {x: x, y: H - 6, 'text-anchor': 'middle'};
+            a['font-size'] = 11; a.fill = css(root, '--ink3');
+            el('text', a, svg).textContent = text;
+        }};
+    }
+
     /** Stacked bars, one colour per series (--c1..--c6), tooltip per segment. o: {buckets, series:[{label, values}], fmt, calm} */
     function stacked(svg, root, o) {
         svg.innerHTML = '';
         // o.W / o.H draw at the real size of a small chart, so its labels keep their pixel size
-        var W = o.W || 1100, H = o.H || 300, L = 56, B = 26, T = 10, n = o.buckets.length;
+        var W = o.W || 1100, H = o.H || 300, L = 56, T = 10, n = o.buckets.length;
         svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+        var axis = xAxis(svg, root, o.buckets.map(function (b) { return o.label(b); }), (W - L) / Math.max(n, 1), H), B = axis.B;
         var tot = o.buckets.map(function (b, i) { return o.series.reduce(function (a, se) { return a + (+se.values[i] || 0); }, 0); });
         var mx = niceMax(Math.max.apply(null, tot.concat([0])));
         var y = function (v) { return T + (H - T - B) * (1 - v / mx); }, gw = (W - L) / n, bw = Math.min(46, gw * 0.56);
@@ -302,15 +318,16 @@ define([], function () {
                 });
                 r.addEventListener('mouseleave', hideTip);
             });
-            el('text', {x: x + bw / 2, y: H - 6, 'text-anchor': 'middle', 'font-size': 11, fill: css(root, '--ink3')}, svg).textContent = o.label(lb);
+            axis.draw(x + bw / 2, o.label(lb));
         });
     }
 
     /** Several lines on one axis (same unit), points with tooltips. o: {buckets, series:[{label, values}], fmt, ax, label, calm} */
     function lines(svg, root, o) {
         svg.innerHTML = '';
-        var W = 1100, H = 280, L = 56, B = 26, T = 14, n = o.buckets.length;
+        var W = 1100, H = 280, L = 56, T = 14, n = o.buckets.length;
         svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+        var axis = xAxis(svg, root, o.buckets.map(function (b) { return o.label(b); }), n > 1 ? (W - L - 20) / (n - 1) : W, H), B = axis.B;
         var all = [].concat.apply([], o.series.map(function (se) { return se.values.filter(function (v) { return v !== null; }); }));
         var mx = niceMax(Math.max.apply(null, all.concat([0])) * 1.1);
         var x = function (i) { return n === 1 ? (L + W) / 2 : L + i * (W - L - 20) / (n - 1); }, y = function (v) { return T + (H - T - B) * (1 - v / mx); };
@@ -319,7 +336,7 @@ define([], function () {
             el('line', {x1: L, x2: W, y1: y(gv), y2: y(gv), stroke: css(root, '--grid')}, svg);
             el('text', {x: L - 10, y: y(gv) + 4, 'text-anchor': 'end', 'font-size': 11, fill: css(root, '--ink3')}, svg).textContent = o.ax(gv);
         }
-        o.buckets.forEach(function (lb, i) { el('text', {x: x(i), y: H - 6, 'text-anchor': 'middle', 'font-size': 11, fill: css(root, '--ink3')}, svg).textContent = o.label(lb); });
+        o.buckets.forEach(function (lb, i) { axis.draw(x(i), o.label(lb)); });
         o.series.forEach(function (se, k) {
             var color = css(root, k < 5 ? '--c' + (k + 1) : '--muted'), pts = [];
             se.values.forEach(function (v, i) { if (v !== null) { pts.push([x(i), y(v), i]); } });

@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.6.1] - 2026-11-02
+
+### Fixed
+- Bar and line charts with many days (Cloudflare traffic and cache, reports): the dates under the chart ran into each other; when they do not fit side by side they are now turned 45 degrees, or 90 when the bars are very narrow.
+
 ## [1.6.0] - 2026-11-02
 
 ### Added
