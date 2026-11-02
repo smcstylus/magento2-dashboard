@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.4.1] - 2026-11-02
+
+### Fixed
+- Orders and average order card: a message in it ("could not be loaded", no data) sat against the card's edge; it now has the card's usual padding.
+
 ## [1.4.0] - 2026-11-02
 
 ### Added

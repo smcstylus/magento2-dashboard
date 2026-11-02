@@ -153,6 +153,8 @@ body:has(.smcd[data-layout="full"]) .page-wrapper::before{display:none}
 .smcd-target{grid-column:span 3;grid-row:span 2}
 .smcd-insights{grid-column:span 3;grid-row:span 3}
 .smcd-kpis{grid-column:span 3;padding:0}
+/* a message (load error, no data) instead of the two numbers gets the padding of every other card */
+.smcd-kpis:not(:has(.smcd-kpiwrap)){padding:18px 20px}
 .smcd-flow{grid-column:span 7;grid-row:span 2}
 .smcd-map{grid-column:span 5;grid-row:span 3}
 .smcd-details{grid-column:span 7;grid-row:span 4}
