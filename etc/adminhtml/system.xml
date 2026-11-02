@@ -64,10 +64,16 @@
             </group>
             <group id="target" translate="label" sortOrder="30" showInDefault="1" showInWebsite="1">
                 <label>Monthly Target</label>
+                <field id="months" translate="label comment" sortOrder="5" showInDefault="1" showInWebsite="1">
+                    <label>Targets by Month</label>
+                    <frontend_model>SMCstylus\Dashboard\Block\Adminhtml\System\MonthlyTargets</frontend_model>
+                    <backend_model>Magento\Config\Model\Config\Backend\Serialized\ArraySerialized</backend_model>
+                    <comment>One row per year, the target of each month in the default display currency. An empty month uses the default monthly target below. Set it on a website to give that website its own targets.</comment>
+                </field>
                 <field id="monthly" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="1">
-                    <label>Monthly Sales Target</label>
+                    <label>Default Monthly Target</label>
                     <validate>validate-number validate-zero-or-greater</validate>
-                    <comment>In the default display currency. Empty: no target. Set it on a website to give that website its own target.</comment>
+                    <comment>For every month without its own target above. In the default display currency. Empty: no target for those months.</comment>
                 </field>
             </group>
             <group id="flow" translate="label" sortOrder="40" showInDefault="1">
@@ -86,6 +92,12 @@
                 <field id="stuck_days_by_status" translate="label comment" type="textarea" sortOrder="30" showInDefault="1">
                     <label>Stuck After, per Status</label>
                     <comment>One status code per line with its own number of days, for example preparing_products=5</comment>
+                </field>
+                <field id="done_statuses" translate="label comment" type="multiselect" sortOrder="35" showInDefault="1">
+                    <label>Statuses That Need No Shipping</label>
+                    <source_model>Magento\Sales\Model\Config\Source\Order\Status</source_model>
+                    <can_be_empty>1</can_be_empty>
+                    <comment>For a shop that moves orders through statuses instead of Magento shipments: orders in these statuses (for example shipped, delivered or canceled) leave the "Paid, not shipped" list.</comment>
                 </field>
                 <field id="delivered_status" translate="label comment" type="select" sortOrder="40" showInDefault="1">
                     <label>Delivered Status</label>

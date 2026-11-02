@@ -319,6 +319,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
                 + (config.canRebuild ? '<span class="smcd-updated" data-role="updated">' + esc(config.lastRun ? t('updated', ago(config.lastRun)) : t('never')) + '</span>'
                     + '<button type="button" class="smcd-btn" data-role="rebuild"><i class="ri-refresh-line"></i>' + esc(t('recalculate')) + '</button>' : '')
                 + (config.urls.analytics ? '<a class="smcd-btn" href="' + esc(config.urls.analytics) + '" target="_blank" rel="noopener"><i class="ri-bar-chart-2-line"></i>' + esc(t('reports')) + '</a>' : '')
+                + '<button type="button" class="smcd-btn' + (arranging ? ' on' : '') + '" data-role="arrange"><i class="ri-drag-move-2-line"></i>' + esc(t(arranging ? 'arrange_done' : 'arrange')) + '</button>'
                 + '<button type="button" class="smcd-btn" data-role="customise"><i class="ri-equalizer-line"></i>' + esc(t('customise')) + '</button>';
             tabs(root.querySelector('[data-role=period]'), function (p) { state.period = p; save({period: p}); top(); loadAll(); });
             tabs(root.querySelector('[data-role=stores]'), function (id) { state.stores = +id ? [+id] : []; save({stores: state.stores}); loadAll(); });
@@ -329,6 +330,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
             if (cs) { cs.addEventListener('change', function (e) { pickCurrency(e.target.value); }); }
             tabs(root.querySelector('[data-role=currency-seg]'), pickCurrency);
             root.querySelector('[data-role=customise]').addEventListener('click', function () { root.classList.add('drawer-open'); });
+            root.querySelector('[data-role=arrange]').addEventListener('click', function () { arrange(!arranging); });
             root.querySelector('[data-role=menu]').addEventListener('click', function () { document.body.classList.toggle('smcd-menu-open'); });
             var rb = root.querySelector('[data-role=rebuild]');
             if (rb) {
@@ -340,6 +342,55 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
                     }).finally(function () { rb.disabled = false; rb.classList.remove('spin'); top(); });
                 });
             }
+        }
+
+        // ---------- card order (per admin user, like the theme) ----------
+        var arranging = false, dragged = null, firstOrder = [];
+        function bento() { return root.querySelector('.smcd-bento'); }
+        function codes() { return Array.prototype.map.call(sections(), function (s) { return s.getAttribute('data-card'); }); }
+        /** Puts the cards in the given order; cards it does not name (new ones) keep their place relative to each other, after them. */
+        function applyOrder(order) {
+            var list = Array.prototype.slice.call(sections()), pos = function (s, i) {
+                var k = order.indexOf(s.getAttribute('data-card'));
+                return k < 0 ? order.length + i : k;
+            };
+            list.map(function (s, i) { return [pos(s, i), s]; }).sort(function (a, b) { return a[0] - b[0]; })
+                .forEach(function (x) { bento().appendChild(x[1]); });
+        }
+        function arrange(on) {
+            arranging = on;
+            root.classList.toggle('smcd-arranging', on);
+            sections().forEach(function (s) { s.draggable = on; });
+            top();
+            if (!on) { save({order: codes()}); rerender(); }
+        }
+        function initArrange() {
+            var b = bento();
+            b.addEventListener('dragstart', function (e) {
+                var sec = arranging && e.target.closest && e.target.closest('.smcd-bento > [data-card]');
+                if (!sec) { return; }
+                dragged = sec;
+                sec.classList.add('smcd-drag');
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', sec.getAttribute('data-card'));
+            });
+            b.addEventListener('dragover', function (e) {
+                if (!dragged) { return; }
+                e.preventDefault();
+                var over = e.target.closest && e.target.closest('.smcd-bento > [data-card]');
+                if (!over || over === dragged) { return; }
+                var r = over.getBoundingClientRect();
+                // before the card under the pointer when on its first half (left half on a row, top half otherwise)
+                var before = r.width > b.clientWidth * 0.7 ? e.clientY < r.top + r.height / 2 : e.clientX < r.left + r.width / 2;
+                b.insertBefore(dragged, before ? over : over.nextSibling);
+            });
+            b.addEventListener('drop', function (e) { if (dragged) { e.preventDefault(); } });
+            b.addEventListener('dragend', function () {
+                if (!dragged) { return; }
+                dragged.classList.remove('smcd-drag');
+                dragged = null;
+                save({order: codes()});
+            });
         }
 
         // ---------- drawer ----------
@@ -360,7 +411,8 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
                 + '<h4>' + esc(t('behaviour')) + '</h4>'
                 + '<div class="smcd-opt"><span>' + esc(t('animations')) + '</span>' + sw(prefs.animations, 'data-pref="animations"') + '</div>'
                 + '<div class="smcd-opt"><span>' + esc(t('live_refresh')) + '</span>' + sw(prefs.live, 'data-pref="live"') + '</div>'
-                + '<h4>' + esc(t('cards_shown')) + '</h4>' + config.cards.map(function (c) {
+                + '<h4>' + esc(t('cards_shown')) + '</h4><button type="button" class="smcd-btn" data-role="reset-order" style="margin-bottom:8px"><i class="ri-arrow-go-back-line"></i>'
+                + esc(t('reset_order')) + '</button>' + config.cards.map(function (c) {
                     return '<div class="smcd-opt"><span>' + esc(t('c_' + c)) + '</span>' + sw(hidden.indexOf(c) < 0, 'data-card-switch="' + c + '"') + '</div>';
                 }).join('') + '</aside>';
             root.appendChild(box);
@@ -389,6 +441,11 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
                     if (key === 'animations') { root.setAttribute('data-calm', on ? '0' : '1'); rerender(); }
                     if (key === 'live') { startLive(); }
                 });
+            });
+            box.querySelector('[data-role=reset-order]').addEventListener('click', function () {
+                applyOrder(firstOrder);
+                save({order: []});
+                rerender();
             });
             box.querySelectorAll('[data-card-switch]').forEach(function (b) {
                 b.addEventListener('click', function () {
@@ -419,6 +476,9 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
             other.hidden = (prefs.hidden || []).indexOf('other') >= 0;
             root.querySelector('.smcd-bento').appendChild(other);
         }
+        firstOrder = codes();
+        applyOrder(prefs.order || []);
+        initArrange();
         top();
         drawer();
         loadAll();

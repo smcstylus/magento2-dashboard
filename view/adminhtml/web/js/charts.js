@@ -272,7 +272,8 @@ define([], function () {
     /** Stacked bars, one colour per series (--c1..--c6), tooltip per segment. o: {buckets, series:[{label, values}], fmt, calm} */
     function stacked(svg, root, o) {
         svg.innerHTML = '';
-        var W = 1100, H = 300, L = 56, B = 26, T = 10, n = o.buckets.length;
+        // o.W / o.H draw at the real size of a small chart, so its labels keep their pixel size
+        var W = o.W || 1100, H = o.H || 300, L = 56, B = 26, T = 10, n = o.buckets.length;
         svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
         var tot = o.buckets.map(function (b, i) { return o.series.reduce(function (a, se) { return a + (+se.values[i] || 0); }, 0); });
         var mx = niceMax(Math.max.apply(null, tot.concat([0])));

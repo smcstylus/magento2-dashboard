@@ -1,0 +1,3 @@
+view/adminhtml/web/flags/**    linguist-vendored
+view/adminhtml/web/fonts/**    linguist-vendored
+view/adminhtml/web/js/world-dots.json    linguist-generated

@@ -40,12 +40,12 @@ attention today.
 | --- | --- |
 | 📊 **Everything the old dashboard had** | Lifetime sales, average order, revenue, tax, shipping and quantity, the orders / amounts chart (24 h to 2 years), last orders, bestsellers, most viewed, new and top customers, last and top search terms. |
 | 💱 **One currency** | Stores with different base currencies are converted at the rate of the order day (European Central Bank history, Magento rates or your own list); each user picks the currency to read. |
-| 🧭 **What needs attention** | Monthly target with forecast, automatic insights (stuck orders, searches with no result, stock running out, products taking off, abandoned carts), order flow by status, paid orders not shipped. |
+| 🧭 **What needs attention** | Targets by month with a monthly view and forecast and a year view month by month, automatic insights (stuck orders, searches with no result, stock running out, products taking off, abandoned carts), order flow by status, paid orders not shipped. |
 | 🗺️ **Where and when** | Sales map (zoom and drag), buying hours by weekday, top cities, new vs returning customers, coupons, refunds, payment and shipping methods, customer groups, categories. |
 | 📈 **Advanced reports** | Sales by store, categories, new vs returning customers, payments, cart-to-order funnel, retention by month, refunds and delivery times over 6 months, 12 months or 3 years. |
 | 🌐 **Traffic and edge (optional)** | Connect Google Analytics 4 for sources, pages, the visit-to-purchase funnel, devices, countries and visitors right now; connect Cloudflare for traffic, cache, security events, real-user speed and errors. |
 | ⚡ **Live and health** | Logged-in customers, active carts and orders today, a live feed, plus cron, indexers, cache and error reports at a glance. |
-| 🎨 **Made for each user** | Five themes (Aurora, Vision, Mono, Classic, Clear), frame or full screen, animations on or off, a switch per card — saved per admin user. Roles decide which cards each user may see. |
+| 🎨 **Made for each user** | Five themes (Aurora, Vision, Mono, Classic, Clear), frame or full screen, animations on or off, a switch per card and the cards in the order you drag them into — saved per admin user. Roles decide which cards each user may see. |
 
 **Themes**
 
@@ -58,6 +58,18 @@ attention today.
 <a href="media/readme/cards.png"><img src="media/readme/cards.png" alt="The Money, Catalog, Audience and To do cards with their tabs" width="900"></a>
 
 <sub>Money, Catalog, Audience and To do, each with its own tabs.</sub>
+
+**Targets, month by month**
+
+<a href="media/readme/target-annual.png"><img src="media/readme/target-annual.png" alt="The Target card on its Annual tab: every month of 2026 with its target, the sales achieved and the percentage, the running month with its forecast (demo data)" width="313"></a>
+
+<sub>Annual tab: target, sales and percentage for every month; the running month shows its forecast (demo data).</sub>
+
+**Lists with a chart**
+
+<a href="media/readme/lists.png"><img src="media/readme/lists.png" alt="The lists card on Last orders: ten orders with customer, items, status and total, and a column chart of the order totals at the bottom (demo data)" width="748"></a>
+
+<sub>Last orders, bestsellers, most viewed, customers and search terms each end with a chart of their values (demo data).</sub>
 
 ## Requirements
 
@@ -98,8 +110,8 @@ plus a nightly pass).
 | Card Cache (seconds) | 300 |
 | Default Display Currency | the base currency |
 | Exchange Rates From | European Central Bank (or Magento rates, or a manual list) |
-| Monthly Sales Target | empty (global, or per website) |
-| Order Flow: statuses, stuck after (days), per status, delivered status | the statuses of new, pending payment, payment review, processing and on hold; 7 days |
+| Targets by Month (one row per year) / Default Monthly Target | empty (global, or per website) |
+| Order Flow: statuses, stuck after (days), per status, statuses that need no shipping, delivered status | the statuses of new, pending payment, payment review, processing and on hold; 7 days; none |
 | Critical stock at or below / stock lasts less than (days) | 5 / 10 |
 | Cart abandoned after (minutes) / live refresh (seconds) | 60 / 30 |
 

@@ -14,6 +14,7 @@ namespace SMCstylus\Dashboard\Model\Card;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Module\Manager as ModuleManager;
+use SMCstylus\Dashboard\Model\Config;
 use SMCstylus\Dashboard\Model\Query\Filter;
 use SMCstylus\Dashboard\Model\Query\PeriodResolver;
 
@@ -29,18 +30,27 @@ class Todo extends AbstractCard
     private UrlInterface $url;
     /** @var ModuleManager */
     private ModuleManager $modules;
+    /** @var Config */
+    private Config $config;
 
     /**
      * @param ResourceConnection $resource
      * @param PeriodResolver $periods
      * @param UrlInterface $url
      * @param ModuleManager $moduleManager
+     * @param Config $config
      */
-    public function __construct(ResourceConnection $resource, PeriodResolver $periods, UrlInterface $url, ModuleManager $moduleManager)
-    {
+    public function __construct(
+        ResourceConnection $resource,
+        PeriodResolver $periods,
+        UrlInterface $url,
+        ModuleManager $moduleManager,
+        Config $config
+    ) {
         parent::__construct($resource, $periods);
         $this->url = $url;
         $this->modules = $moduleManager;
+        $this->config = $config;
     }
 
     public function code(): string
@@ -58,7 +68,8 @@ class Todo extends AbstractCard
     }
 
     /**
-     * Open orders (not canceled, closed or complete) with an invoice older than two days and no shipment; virtual orders never ship.
+     * Open orders (not canceled, closed or complete) with an invoice older than two days and no shipment; virtual orders never ship,
+     * and orders in a status set as "needs no shipping" (a shop that ships through statuses, not Magento shipments) are left out.
      *
      * @return array<string, mixed>
      */
@@ -70,6 +81,10 @@ class Todo extends AbstractCard
             . " GROUP BY order_id) inv ON inv.order_id = o.entity_id
              WHERE o.state NOT IN ('canceled', 'closed', 'complete') AND o.is_virtual = 0 AND o.store_id IS NOT NULL AND inv.first_at < ?"
             . $this->storeSql($filter, 'o.store_id') . ' AND NOT EXISTS (SELECT 1 FROM ' . $this->table('sales_shipment') . ' s WHERE s.order_id = o.entity_id)';
+        $done = $this->config->getDoneStatuses();
+        if ($done) {
+            $from .= ' AND ' . $db->quoteInto('o.status NOT IN (?)', $done);
+        }
         $count = (int)$db->fetchOne('SELECT COUNT(*)' . $from, [$cut]);
         $rows = $db->fetchAll(
             'SELECT o.entity_id, o.increment_id, o.grand_total, o.order_currency_code, inv.first_at, (SELECT st.code FROM ' . $this->table('store')

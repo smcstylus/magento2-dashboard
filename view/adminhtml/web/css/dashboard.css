@@ -387,3 +387,27 @@ body:has(.smcd[data-layout="full"]) .page-wrapper::before{display:none}
   .smcd-two{grid-template-columns:1fr}
   .smcd-hm{grid-template-columns:22px repeat(24,minmax(0,1fr));gap:2px}
 }
+
+/* ---------- 1.3.0: title above the tabs, flags, payment icons, stock detail, live refresh, target table ---------- */
+.smcd-t h3 + .smcd-tabs{margin-top:2px}
+.smcd-pane{padding-top:12px}
+.smcd-flag{display:inline-block;width:16px;height:12px;border-radius:2px;margin-right:7px;vertical-align:-1px;box-shadow:0 0 0 1px rgba(0,0,0,.08);object-fit:cover}
+.smcd-payic{display:inline-grid;place-items:center;width:26px;height:26px;margin-right:9px;border-radius:8px;background:color-mix(in srgb,var(--a1) 10%,transparent);color:var(--a1);font-size:15px;float:left}
+.smcd-sk{flex-wrap:wrap}
+.smcd-skd{flex-basis:100%;font-size:11px;color:var(--ink3);margin-top:1px}
+.smcd-hx{display:inline-flex;align-items:center;gap:8px}
+.smcd-refresh{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;border:1px solid var(--card-b);background:var(--card);color:var(--ink2);cursor:pointer;font-size:14px}
+.smcd-refresh:hover{color:var(--ink)}
+.smcd-busy .smcd-refresh i{animation:smcd-spin .8s linear infinite}
+@keyframes smcd-spin{to{transform:rotate(360deg)}}
+.smcd-btn.on{background:var(--a1);border-color:var(--a1);color:#fff}
+.smcd-arranging .smcd-bento>[data-card]{cursor:grab;outline:2px dashed color-mix(in srgb,var(--a1) 55%,transparent);outline-offset:-5px}
+.smcd-arranging .smcd-bento>[data-card]>*{pointer-events:none;user-select:none}
+.smcd-bento>[data-card].smcd-drag{opacity:.35}
+/* the chart of a list sits at the bottom of the card, whatever the list's length */
+.smcd-bento>[data-card="details"]{display:flex;flex-direction:column}
+.smcd-bento>[data-card="details"]>[data-role=pane],.smcd-bento>[data-card="details"] .smcd-pane{flex:1;display:flex;flex-direction:column}
+.smcd-lchart{display:block;width:100%;height:170px;margin-top:auto;padding-top:14px}
+.smcd-lcharts{margin-top:auto;padding-top:6px}
+.smcd-lcharts .smcd-lchart{margin-top:0;padding-top:4px;height:150px}
+.smcd-bento>[data-card="target"] .smcd-tbl td:first-child{white-space:nowrap}

@@ -237,10 +237,11 @@ class Money extends AbstractMoneyCard
             $by[$g]['orders'] += (int)$o['n'];
             $by[$g]['sales'] += $this->conv($o, 'net', $filter, $warnings);
         }
-        // distinct customers cannot be summed over the day groups: one more grouped query (guests count as customer 0, as before)
+        // distinct customers cannot be summed over the day groups: one more grouped query; a guest is told apart by the e-mail address
+        // (all guests have no customer id, so counting ids made every guest group "1 customer")
         [$from, $to] = $this->bounds($filter);
         foreach ($this->resource->getConnection()->fetchPairs(
-            'SELECT COALESCE(o.customer_group_id, 0) gid, COUNT(DISTINCT COALESCE(o.customer_id, 0)) who FROM ' . $this->table('sales_order')
+            'SELECT COALESCE(o.customer_group_id, 0) gid, COUNT(DISTINCT IF(o.customer_id IS NULL, CONCAT(\'g:\', LOWER(COALESCE(o.customer_email, \'\'))), CONCAT(\'c:\', o.customer_id))) who FROM ' . $this->table('sales_order')
             . " o WHERE o.state <> 'canceled' AND o.store_id IS NOT NULL AND o.created_at >= ? AND o.created_at < ?" . $this->storeSql($filter, 'o.store_id')
             . ' GROUP BY gid',
             [$from, $to]

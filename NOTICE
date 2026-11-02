@@ -8,4 +8,6 @@ This module ships the following third-party material:
 - Natural Earth 1:110m land and country data (public domain, https://www.naturalearthdata.com/),
   reduced to a land dot grid and country centroids. Files: view/adminhtml/web/js/world-dots.json,
   Model/Geo/Countries.php.
+- Country flags from flag-icons 7.6.0, Copyright (c) 2013 Panayiotis Lipiridis (https://github.com/lipis/flag-icons).
+  MIT licence (view/adminhtml/web/flags/LICENSE). Files: view/adminhtml/web/flags/*.svg (the 4x3 set, ISO 3166-1 codes only).
 - Remix Icon class names (Apache License 2.0), rendered by SMCstylus_MainCore.

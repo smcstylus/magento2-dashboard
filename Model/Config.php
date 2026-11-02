@@ -113,15 +113,68 @@ class Config
     }
 
     /**
-     * The monthly target of a website, falling back to the default scope; null = no target.
+     * The target of a month ("Y-m") of a website: its own month target, else the default monthly target; null = no target.
+     * Both fall back from the website to the default scope.
      */
-    public function getMonthlyTarget(?int $websiteId = null): ?float
+    public function getMonthlyTarget(?int $websiteId = null, ?string $month = null): ?float
     {
-        $value = $websiteId === null
-            ? $this->value('target/monthly')
-            : $this->scopeConfig->getValue(self::PREFIX . 'target/monthly', ScopeInterface::SCOPE_WEBSITE, $websiteId);
-        $value = trim((string)$value);
+        if ($month !== null) {
+            [$year, $m] = array_map('intval', explode('-', $month)) + [0, 0];
+            $own = $this->getYearTargets($websiteId)[$year][$m] ?? null;
+            if ($own !== null) {
+                return $own;
+            }
+        }
+        $value = trim((string)$this->scoped('target/monthly', $websiteId));
         return $value === '' || (float)$value <= 0 ? null : (float)$value;
+    }
+
+    /**
+     * Targets set month by month: year => [month 1-12 => amount]; empty or zero months are left out.
+     *
+     * @param int|null $websiteId
+     * @return array<int, array<int, float>>
+     */
+    public function getYearTargets(?int $websiteId = null): array
+    {
+        $raw = $this->scoped('target/months', $websiteId);
+        $rows = is_array($raw) ? $raw : json_decode((string)$raw, true);
+        $out = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $year = (int)($row['year'] ?? 0);
+            if ($year < 2000) {
+                continue;
+            }
+            for ($m = 1; $m <= 12; $m++) {
+                $v = trim((string)($row['m' . $m] ?? ''));
+                if ($v !== '' && (float)$v > 0) {
+                    $out[$year][$m] = (float)$v;
+                }
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Order statuses that need no shipping: they leave the "Paid, not shipped" list.
+     *
+     * @return string[]
+     */
+    public function getDoneStatuses(): array
+    {
+        return array_values(array_filter(array_map('trim', explode(',', (string)$this->value('flow/done_statuses')))));
+    }
+
+    /**
+     * @param string $path
+     * @param int|null $websiteId null = default scope
+     * @return mixed
+     */
+    private function scoped(string $path, ?int $websiteId)
+    {
+        return $websiteId === null
+            ? $this->value($path)
+            : $this->scopeConfig->getValue(self::PREFIX . $path, ScopeInterface::SCOPE_WEBSITE, $websiteId);
     }
 
     /**

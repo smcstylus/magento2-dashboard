@@ -154,7 +154,7 @@ class Fetcher
             'funnel_sessions' => ['dateRanges' => $dr, 'metrics' => $this->metrics(['sessions'])],
             'devices' => ['dateRanges' => $dr, 'dimensions' => [['name' => 'deviceCategory'], ['name' => 'browser']],
                 'metrics' => $this->metrics(['sessions', 'purchaseRevenue']), 'orderBys' => $sessionsDesc, 'limit' => 50],
-            'geo' => ['dateRanges' => $dr, 'dimensions' => [['name' => 'country'], ['name' => 'city']],
+            'geo' => ['dateRanges' => $dr, 'dimensions' => [['name' => 'country'], ['name' => 'city'], ['name' => 'countryId']],
                 'metrics' => $this->metrics(['sessions', 'totalUsers']), 'orderBys' => $sessionsDesc, 'limit' => 20],
             'overview' => ['dateRanges' => $dr, 'metrics' => $this->metrics(
                 ['sessions', 'totalUsers', 'newUsers', 'engagementRate', 'averageSessionDuration', 'screenPageViews']

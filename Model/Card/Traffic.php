@@ -139,9 +139,12 @@ class Traffic extends AbstractIntegrationCard
         $ci = [];
         foreach ($this->rows($p) as [$d, $m]) {
             // users summed over cities can count a person twice; the country figure is an upper bound
-            $co[$d[0]] = ['country' => $d[0], 'sessions' => ($co[$d[0]]['sessions'] ?? 0) + (int)$m[0], 'users' => ($co[$d[0]]['users'] ?? 0) + (int)$m[1]];
+            // ISO code for the flag; reports fetched before 1.3.0 have none
+            $iso = preg_match('/^[A-Z]{2}$/', (string)($d[2] ?? '')) ? (string)$d[2] : '';
+            $co[$d[0]] = ['country' => $d[0], 'iso2' => $iso, 'sessions' => ($co[$d[0]]['sessions'] ?? 0) + (int)$m[0],
+                'users' => ($co[$d[0]]['users'] ?? 0) + (int)$m[1]];
             if (($d[1] ?? '') !== '' && $d[1] !== '(not set)') {
-                $ci[] = ['city' => $d[1], 'country' => $d[0], 'sessions' => (int)$m[0]];
+                $ci[] = ['city' => $d[1], 'country' => $d[0], 'iso2' => $iso, 'sessions' => (int)$m[0]];
             }
         }
         return ['countries' => $this->top($co, 10), 'cities' => $this->top($ci, 10)];

@@ -80,6 +80,8 @@ class Stock extends AbstractCard
                 'sku' => $r['sku'],
                 'name' => (string)($names[$id] ?? ''),
                 'qty' => $r['qty'],
+                'source' => $r['source'],
+                'reserved' => $r['reserved'],
                 'visible_at_zero' => isset($visible[$id]),
                 'url' => $this->url->getUrl('catalog/product/edit', ['id' => $id]),
             ];
@@ -91,7 +93,8 @@ class Stock extends AbstractCard
      * Saleable quantity of every simple/virtual product, lowest first: MSI sources (enabled) plus stock-1 reservations when
      * Magento_Inventory is on, else the legacy stock item (only products that manage stock).
      *
-     * @return array<int, array{product_id: int, sku: string, qty: float}>
+     * @return array<int, array{product_id: int, sku: string, qty: float, source: float, reserved: float}> reserved is negative:
+     *     open orders not shipped or canceled yet
      */
     public function quantities(): array
     {
@@ -104,18 +107,19 @@ class Stock extends AbstractCard
         $item = ' LEFT JOIN ' . $this->table('cataloginventory_stock_item') . ' i ON i.product_id = e.entity_id';
         if ($this->modules->isEnabled('Magento_Inventory') && $db->isTableExists($this->table('inventory_source_item'))) {
             // quantity of every enabled source (the item's own in-stock flag is irrelevant: it is off exactly for zero stock)
-            $sql = "SELECT e.entity_id, e.sku, s.q + COALESCE(r.q, 0) qty FROM $e e
+            $sql = "SELECT e.entity_id, e.sku, s.q source, COALESCE(r.q, 0) reserved, s.q + COALESCE(r.q, 0) qty FROM $e e
                 JOIN (SELECT si.sku, SUM(si.quantity) q FROM " . $this->table('inventory_source_item') . ' si JOIN ' . $this->table('inventory_source')
                 . ' src ON src.source_code = si.source_code AND src.enabled = 1 GROUP BY si.sku) s ON s.sku = e.sku
                 LEFT JOIN (SELECT sku, SUM(quantity) q FROM ' . $this->table('inventory_reservation') . " WHERE stock_id = 1 GROUP BY sku) r ON r.sku = e.sku
                 $item WHERE e.type_id IN " . self::TYPES . "$version AND (i.item_id IS NULL OR $managed) ORDER BY qty, e.entity_id";
         } else {
-            $sql = "SELECT e.entity_id, e.sku, i.qty FROM $e e JOIN " . $this->table('cataloginventory_stock_item') . ' i ON i.product_id = e.entity_id
+            $sql = "SELECT e.entity_id, e.sku, i.qty source, 0 reserved, i.qty FROM $e e JOIN " . $this->table('cataloginventory_stock_item') . ' i ON i.product_id = e.entity_id
                 WHERE e.type_id IN ' . self::TYPES . "$version AND i.qty IS NOT NULL AND $managed ORDER BY i.qty, e.entity_id";
         }
         $rows = [];
         foreach ($db->fetchAll($sql) as $r) {
-            $rows[] = ['product_id' => (int)$r['entity_id'], 'sku' => (string)$r['sku'], 'qty' => (float)$r['qty']];
+            $rows[] = ['product_id' => (int)$r['entity_id'], 'sku' => (string)$r['sku'], 'qty' => (float)$r['qty'],
+                'source' => (float)$r['source'], 'reserved' => (float)$r['reserved']];
         }
         return $rows;
     }

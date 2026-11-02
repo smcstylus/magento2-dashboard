@@ -60,12 +60,16 @@ class Index extends AbstractHelp
             ]],
             ['id' => 'cards', 'title' => (string)__('2. Cards'), 'blocks' => [
                 ['type' => 'ul', 'items' => [
-                    (string)__('Monthly target: sales of the month against the target set in the configuration, with a forecast at the current pace.'),
+                    (string)__('Target: Monthly shows the sales of this month against its target, with a forecast at the current pace; Annual shows every month of the year with its target, its sales and the percentage reached. Targets are set per year and month in the configuration; a month without its own target uses the default monthly target.'),
                     (string)__('Worth knowing: orders stuck in a status, searches with no result, stock running out, products taking off and abandoned carts, each with a link.'),
                     (string)__('Order flow: the orders in each status, how many are older than the limit, the time from order to shipment and the slowest stage.'),
                     (string)__('Where you sell: a map of the shipping countries. Zoom with the mouse wheel, drag to move, double click to go back.'),
-                    (string)__('Critical stock, when customers buy (weekday and hour), live activity and store health (cron, indexers, cache, error reports and the SMCstylus modules that are installed).'),
+                    (string)__('Critical stock, when customers buy (weekday and hour), live activity with a refresh button and store health (cron, indexers, cache, error reports and the SMCstylus modules that are installed).'),
+                    (string)__('Critical stock is the quantity Magento can still sell: the quantity in the sources minus what open orders reserve. A reservation is released only when its order is shipped (a Magento shipment) or canceled, so a shop that never creates shipments sees it go below zero. The line under each product shows both numbers.'),
+                    (string)__('Last orders, bestsellers, most viewed, new and top customers and search terms: each list has a chart of its amounts, conversion or results at the bottom of the card.'),
                     (string)__('Money, Catalog, Audience and To do: coupons, refunds, payment and shipping methods, customer groups, top categories, products without sales, reviews to approve, new and returning customers, newsletter, top cities, paid orders not shipped and open returns.'),
+                    (string)__('Paid, not shipped lists invoiced orders without a shipment after two days. A shop that moves its orders through statuses instead of shipments lists those statuses under Order Flow > Statuses That Need No Shipping, and those orders leave the list.'),
+                    (string)__('In the funnels, the line under a step says which share of the step above went on, for example 60% of “Opened the cart”.'),
                 ]],
             ]],
             ['id' => 'currency', 'title' => (string)__('3. Currency'), 'blocks' => [
@@ -73,6 +77,7 @@ class Index extends AbstractHelp
             ]],
             ['id' => 'customise', 'title' => (string)__('4. Customise'), 'blocks' => [
                 $p('Customise opens a panel with five themes, the frame or full-screen layout, animations, the live feed and a switch for every card. The choices are saved for each admin user.'),
+                $p('Arrange cards lets you drag the cards where you want them; press Done to keep the order. It is saved for each admin user, like the theme. Customise > Reset the card order brings back the default order.'),
             ]],
             ['id' => 'roles', 'title' => (string)__('5. Roles'), 'blocks' => [
                 $p('Every card is a permission under System > Permissions > User Roles > SMCstylus Modules > Dashboard. A role sees only the cards it is allowed; the others are not loaded at all. Roles that could see the Magento dashboard received every card at installation.'),

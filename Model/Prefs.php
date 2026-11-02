@@ -131,6 +131,13 @@ class Prefs
                 $tabs[$card] = $tab;
             }
         }
+        // the order the user arranged the cards in; codes only, each once (unknown or new cards keep their default place)
+        $order = [];
+        foreach ((array)($in['order'] ?? []) as $code) {
+            if (is_string($code) && preg_match('/^[a-z0-9_]{1,32}$/', $code) && !in_array($code, $order, true) && count($order) < 64) {
+                $order[] = $code;
+            }
+        }
         return [
             'theme' => in_array($theme, self::THEMES, true) ? $theme : 'clear',
             'layout' => in_array($layout, self::LAYOUTS, true) ? $layout : 'frame',
@@ -141,6 +148,7 @@ class Prefs
             'period' => in_array($period, Filter::PERIODS, true) ? $period : Filter::DEFAULT_PERIOD,
             'stores' => $stores,
             'tabs' => $tabs,
+            'order' => $order,
         ];
     }
 

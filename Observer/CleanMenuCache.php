@@ -1,6 +1,6 @@
 <?php
 /**
- * SMCstylus_Dashboard – Cleans the cached admin menu after our settings were saved.
+ * SMCstylus_Dashboard – Cleans the cached admin menu and the cached card answers after our settings were saved.
  *
  * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
  * @copyright Copyright (c) 2026 Mihai Calin Simion
@@ -17,6 +17,7 @@ use Magento\Framework\App\Cache\TypeListInterface;
 use Magento\Framework\App\CacheInterface;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
+use SMCstylus\Dashboard\Model\Card\Loader;
 use SMCstylus\Dashboard\Model\Integration\Ga4Client;
 
 class CleanMenuCache implements ObserverInterface
@@ -60,5 +61,7 @@ class CleanMenuCache implements ObserverInterface
         $this->cacheTypes->cleanType('block_html');
         // a changed service-account key must not keep using the old access token
         $this->cache->clean([Ga4Client::TOKEN_TAG]);
+        // a card answer can depend on any setting (a new target, statuses): no 5-minute wait for it
+        $this->cache->clean([Loader::CACHE_TAG]);
     }
 }

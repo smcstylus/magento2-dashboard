@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.3.0] - 2026-11-02
+
+### Added
+- Targets by month: a grid in the settings with one row per year and a target for each month; a month without its own target uses the default monthly target.
+- Target card: Monthly and Annual tabs; Annual shows every month of the year with its target, its sales, the percentage reached and the forecast of the running month.
+- Arrange cards: drag the cards into the order you want; the order is saved per admin user, like the theme, and Customise > Reset the card order brings back the default.
+- A chart at the bottom of the lists card: amounts of the last orders, bestsellers and top/new customers, conversion of the most viewed products, results of the search terms.
+- Setting "Statuses That Need No Shipping" (Order Flow): orders in these statuses leave "Paid, not shipped", for shops that move orders through statuses instead of Magento shipments.
+- Country flags (flag-icons, MIT) next to the countries and cities of the map, Audience, Traffic and Cloudflare cards; Google Analytics countries now carry their ISO code.
+- Icons in front of the payment methods; a refresh button on the Now card; a title above the tabs of every tabbed card.
+- Critical stock shows the quantity in the sources and the quantity reserved by open orders under each product, and explains a negative number.
+
+### Changed
+- Saving the dashboard settings clears the cached card answers, so a new target or status list shows at once instead of after up to 5 minutes.
+- Funnels say which share of the step above went on ("60% of “Opened the cart”") instead of "−40% from the previous step".
+- "Paid, not shipped" shows how long ago the order was invoiced ("425 days ago").
+
+### Fixed
+- Customer groups counted every guest order of a group as one customer; guests are now told apart by their e-mail address.
+
 ## [1.2.1] - 2026-11-02
 
 ### Fixed
