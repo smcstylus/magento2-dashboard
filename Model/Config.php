@@ -156,6 +156,25 @@ class Config
     }
 
     /**
+     * What the Target card's By store tab offers: 0 = the whole shop, else store view ids; empty = everything.
+     *
+     * @return int[]
+     */
+    public function getTargetStores(): array
+    {
+        $raw = trim((string)$this->value('target/stores'));
+        return $raw === '' ? [] : array_values(array_unique(array_map('intval', explode(',', $raw))));
+    }
+
+    /**
+     * "Paid, not shipped" leaves out orders invoiced longer ago than this (they are only counted); 0 = no limit.
+     */
+    public function getUnshippedMaxDays(): int
+    {
+        return max(0, (int)$this->value('flow/unshipped_max_days'));
+    }
+
+    /**
      * Order statuses that need no shipping: they leave the "Paid, not shipped" list.
      *
      * @return string[]

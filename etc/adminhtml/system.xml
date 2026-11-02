@@ -70,6 +70,12 @@
                     <backend_model>Magento\Config\Model\Config\Backend\Serialized\ArraySerialized</backend_model>
                     <comment>One row per year, the target of each month in the default display currency. An empty month uses the default monthly target below. Set it on a website or a store view to give it its own targets (the By store tab of the Target card).</comment>
                 </field>
+                <field id="stores" translate="label comment" type="multiselect" sortOrder="15" showInDefault="1">
+                    <label>Stores in the By Store Tab</label>
+                    <source_model>SMCstylus\Dashboard\Model\Config\Source\TargetStores</source_model>
+                    <can_be_empty>1</can_be_empty>
+                    <comment>The whole shop and the store views the Target card offers on its By store tab. None selected: all of them.</comment>
+                </field>
                 <field id="monthly" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Default Monthly Target</label>
                     <validate>validate-number validate-zero-or-greater</validate>
@@ -98,6 +104,11 @@
                     <source_model>Magento\Sales\Model\Config\Source\Order\Status</source_model>
                     <can_be_empty>1</can_be_empty>
                     <comment>For a shop that moves orders through statuses instead of Magento shipments: orders in these statuses (for example shipped, delivered or canceled) leave the "Paid, not shipped" list.</comment>
+                </field>
+                <field id="unshipped_max_days" translate="label comment" type="text" sortOrder="37" showInDefault="1" canRestore="1">
+                    <label>Paid, Not Shipped: Ignore Orders Older Than (days)</label>
+                    <validate>validate-digits</validate>
+                    <comment>Orders invoiced longer ago are left out of the list and only counted under it: they were usually shipped and their status was never updated. 0: no limit.</comment>
                 </field>
                 <field id="delivered_status" translate="label comment" type="select" sortOrder="40" showInDefault="1">
                     <label>Delivered Status</label>

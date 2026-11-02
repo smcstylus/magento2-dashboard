@@ -65,9 +65,9 @@ attention today.
 
 <sub>Annual tab: target, sales and percentage for every month; the running month shows its forecast (demo data).</sub>
 
-<a href="media/readme/target-stores.png"><img src="media/readme/target-stores.png" alt="The Target card on its By store tab: tick boxes for all stores and each store view, then the whole shop and every store view with this month and this year against their targets (demo data)" width="313"></a>
+<a href="media/readme/target-stores.png"><img src="media/readme/target-stores.png" alt="The Target card on its By store tab: buttons for all stores and the store views chosen in the configuration, with France picked and its month and year against their targets (demo data)" width="313"></a>
 
-<sub>By store tab: the whole shop and each store view against its own targets; tick the ones to show (demo data).</sub>
+<sub>By store tab: the whole shop or one store view against its own targets; the configuration chooses which ones are offered (demo data).</sub>
 
 **Lists with a chart**
 

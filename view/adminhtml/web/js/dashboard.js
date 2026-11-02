@@ -101,6 +101,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
             pct: function (v) { return num1F.format(+v || 0) + '%'; },
             periodShort: function () { return t('p_' + state.period); },
             bucketLabel: bucketLabel, weekday: weekday, ago: ago, statusColor: statusColor,
+            dateShort: function (iso) { var d = new Date(iso); return isFinite(d) ? d.toLocaleDateString(locale, {day: '2-digit', month: '2-digit', year: 'numeric', timeZone: config.timezone}) : ''; },
             monthName: function (ym) { return ymd(ym + '-01').toLocaleDateString(locale, {month: 'long', year: 'numeric', timeZone: 'UTC'}); },
             statusLabel: function (code, list) { var s = (list || []).filter(function (x) { return x.code === code; })[0]; return s ? s.label : code; },
             tab: function (card, def) { return state.tabs[card] || def; },

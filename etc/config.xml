@@ -25,6 +25,7 @@
             </currency>
             <flow>
                 <stuck_days>7</stuck_days>
+                <unshipped_max_days>0</unshipped_max_days>
             </flow>
             <integrations>
                 <ga4_enabled>0</ga4_enabled>

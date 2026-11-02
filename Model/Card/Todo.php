@@ -85,6 +85,14 @@ class Todo extends AbstractCard
         if ($done) {
             $from .= ' AND ' . $db->quoteInto('o.status NOT IN (?)', $done);
         }
+        // orders invoiced longer ago than the setting are left out of the list and only counted: usually shipped, status never updated
+        $older = 0;
+        $maxDays = $this->config->getUnshippedMaxDays();
+        if ($maxDays > 0) {
+            $oldCut = $filter->now->modify('-' . $maxDays . ' days')->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+            $older = (int)$db->fetchOne('SELECT COUNT(*)' . $from . ' AND inv.first_at < ?', [$cut, $oldCut]);
+            $from .= ' AND ' . $db->quoteInto('inv.first_at >= ?', $oldCut);
+        }
         $count = (int)$db->fetchOne('SELECT COUNT(*)' . $from, [$cut]);
         $rows = $db->fetchAll(
             'SELECT o.entity_id, o.increment_id, o.grand_total, o.order_currency_code, inv.first_at, (SELECT st.code FROM ' . $this->table('store')
@@ -104,7 +112,7 @@ class Todo extends AbstractCard
                 'url' => $this->url->getUrl('sales/order/view', ['order_id' => $r['entity_id']]),
             ];
         }
-        return ['count' => $count, 'items' => $items];
+        return ['count' => $count, 'older' => $older, 'older_days' => $maxDays, 'items' => $items];
     }
 
     /**

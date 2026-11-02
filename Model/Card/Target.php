@@ -165,7 +165,7 @@ class Target extends AbstractCard
     /**
      * The whole shop (store id 0, default-scope targets) and every active store view with its own target (store view, else
      * website, else default scope): this month and this year.
-     * The store filter of the dashboard does not apply; the card lets each user pick the stores it shows.
+     * The store filter of the dashboard does not apply; the settings choose the stores offered (Stores in the By Store Tab).
      *
      * @return array<string, mixed>
      */
@@ -179,8 +179,12 @@ class Target extends AbstractCard
         $any = false;
         // the whole shop first (store id 0, the default-scope targets), then every store view
         $all = [['id' => 0, 'code' => 'all', 'name' => '']];
+        $chosen = $this->config->getTargetStores();
         foreach (array_merge($all, $this->scope->stores()) as $store) {
             $id = (int)$store['id'];
+            if ($chosen && !in_array($id, $chosen, true)) {
+                continue;
+            }
             $sid = $id === 0 ? null : $id;
             $mTarget = $this->config->getMonthlyTarget(null, $now->format('Y-m'), $sid);
             $yTarget = null;

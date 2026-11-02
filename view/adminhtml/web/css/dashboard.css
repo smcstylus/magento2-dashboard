@@ -414,19 +414,17 @@ body:has(.smcd[data-layout="full"]) .page-wrapper::before{display:none}
 .smcd-lcharts .smcd-lchart{margin-top:0;padding-top:4px;height:150px}
 .smcd-bento>[data-card="target"] .smcd-tbl td:first-child{white-space:nowrap}
 /* Target > By store */
-.smcd-tsc{display:flex;flex-wrap:wrap;gap:6px 12px;margin:0 0 10px;font-size:12.5px;color:var(--ink2)}
-.smcd-tsc label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.smcd-tsc{margin:0 0 10px}
 .smcd-ts{padding:8px 0;border-top:1px solid var(--card-b)}
-.smcd-ts h4{margin:0 0 4px;font-size:13px;font-weight:600}
-.smcd-ts h4 small{color:var(--ink3);font-weight:400}
 .smcd-tsl{display:grid;grid-template-columns:auto 1fr;gap:0 8px;align-items:baseline;font-size:12.5px;margin:4px 0}
 .smcd-tsl>span{color:var(--ink3)}
 .smcd-tsl>b{text-align:right}
 .smcd-tsl>small{grid-column:1/-1;color:var(--ink3);text-align:right}
 .smcd-tsb{grid-column:1/-1;display:block;height:5px;border-radius:3px;background:var(--track);overflow:hidden;margin-top:3px}
 .smcd-tsb>i{display:block;height:100%;background:linear-gradient(90deg,var(--a1),var(--a2));border-radius:3px}
-.smcd-ts.smcd-tsall h4{color:var(--a1)}
 /* data source of a card (1.5.0): bottom-right corner, quiet */
 .smcd-src{position:absolute;right:10px;bottom:8px;display:flex;gap:5px;font-size:13px;color:var(--ink3);opacity:.55;z-index:2}
 .smcd-src i{cursor:help}
 .smcd-t:hover .smcd-src{opacity:.9}
+/* the Target card keeps its height: long tabs (Annual) scroll inside */
+.smcd-bento>[data-card="target"] .smcd-pane{max-height:300px;overflow-y:auto;scrollbar-width:thin}

@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.6.0] - 2026-11-02
+
+### Added
+- Order Flow > Paid, Not Shipped: Ignore Orders Older Than (days), default 0 (no limit). Older paid orders, usually shipped without a status change, leave the list and are only counted under it.
+
+### Changed
+- Target card, By store tab: the stores it offers are chosen in the configuration (Stores in the By Store Tab: the whole shop and any store views); the card shows one at a time, picked with buttons like the store selector at the top, or a list when there are more than five. The choice is remembered per admin user. The tick boxes in the card are gone.
+- The Target card keeps its height: a long tab (Annual) scrolls inside the card.
+- To do card, Paid, not shipped: the column shows the payment date and the whole days since ("Paid, not shipped for"), instead of "invoiced N days ago".
+
 ## [1.5.0] - 2026-11-02
 
 ### Added
