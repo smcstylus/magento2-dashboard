@@ -121,6 +121,24 @@ define(['SMCstylus_Dashboard/js/charts'], function (charts) {
         var tab = d.tab || 'monthly', body;
         if (d.empty === 'no_target') {
             body = '<p class="smcd-state">' + esc(ctx.t('no_target')) + '<br><a href="' + esc(ctx.urls.settings) + '">' + esc(ctx.t('set_target')) + ' →</a></p>';
+        } else if (tab === 'stores') {
+            var chosen = (ctx.pref('target_stores') || []).map(Number), all = d.rows || [];
+            var shown = all.filter(function (r) { return !chosen.length || chosen.indexOf(r.store_id) >= 0; });
+            var line = function (label, o) {
+                var w = o.target ? Math.min(100, o.sales / o.target * 100) : 0;
+                return '<div class="smcd-tsl"><span>' + esc(label) + '</span><b class="num">' + esc(ctx.money(o.sales)) + '</b>'
+                    + (o.target ? '<small>' + esc(ctx.t('of_target', ctx.money(o.target))) + ' · <b class="' + (o.pct >= 100 ? 'smcd-up' : '') + '">' + esc(Math.round(o.pct) + '%') + '</b></small>'
+                        + '<i class="smcd-tsb"><i style="width:' + w + '%"></i></i>' : '<small>' + esc(ctx.t('no_month_target')) + '</small>') + '</div>';
+            };
+            body = '<div class="smcd-tsc" data-role="tstores">' + all.map(function (r) {
+                return '<label><input type="checkbox" value="' + r.store_id + '"' + (!chosen.length || chosen.indexOf(r.store_id) >= 0 ? ' checked' : '') + '> '
+                    + esc(r.store_id === 0 ? ctx.t('all_stores') : r.code.toUpperCase()) + '</label>';
+            }).join('') + '</div>' + (d.any_target ? '' : '<p class="smcd-state">' + esc(ctx.t('no_target')) + ' <a href="' + esc(ctx.urls.settings) + '">' + esc(ctx.t('set_target')) + ' →</a></p>')
+                + shown.map(function (r) {
+                    return '<div class="smcd-ts' + (r.store_id === 0 ? ' smcd-tsall' : '') + '"><h4>' + esc(r.store_id === 0 ? ctx.t('all_stores') : r.name)
+                        + (r.store_id === 0 ? '' : ' <small>' + esc(r.code) + '</small>') + '</h4>'
+                        + line(ctx.bucketLabel(d.month, 'month', true), r.month) + line(String(d.year), r.year) + '</div>';
+                }).join('');
         } else if (tab === 'annual') {
             var max = Math.max.apply(null, (d.months || []).map(function (m) { return Math.max(m.target || 0, m.sales || 0); }).concat([1]));
             body = '<p class="smcd-state">' + esc(ctx.t('year_target', d.year, ctx.money(d.sales), ctx.money(d.target)))
@@ -138,6 +156,15 @@ define(['SMCstylus_Dashboard/js/charts'], function (charts) {
                 + '<br>' + esc(ctx.t('target_forecast', ctx.money(d.forecast))) + '</p></div>';
         }
         tabbed(sec, 'target', Object.assign({}, d, {tab: tab}), ctx, body);
+        var picks = sec.querySelector('[data-role=tstores]');
+        if (picks) {
+            picks.addEventListener('change', function () {
+                var on = Array.prototype.filter.call(picks.querySelectorAll('input'), function (i) { return i.checked; }).map(function (i) { return +i.value; });
+                // every store ticked = no choice saved, so a new store view shows up by itself
+                ctx.savePref({target_stores: on.length === (d.rows || []).length ? [] : on});
+                R.target(sec, d, ctx);
+            });
+        }
         var ring = sec.querySelector('[data-role=ring]');
         if (ring) {
             charts.ring(ring, ctx.root, {
@@ -429,7 +456,7 @@ define(['SMCstylus_Dashboard/js/charts'], function (charts) {
         catalog: ['categories', 'no_sales', 'reviews'],
         audience: ['returning', 'newsletter', 'cities'],
         todo: ['unshipped', 'returns'],
-        target: ['monthly', 'annual'],
+        target: ['monthly', 'annual', 'stores'],
         traffic: ['sources', 'pages', 'funnel', 'devices', 'geo'],
         cloudflare: ['cf_traffic', 'security', 'vitals', 'errors']
     };

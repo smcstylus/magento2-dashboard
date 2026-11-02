@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.4.0] - 2026-11-02
+
+### Added
+- Target card, By store tab: every store view with its target, sales and percentage for this month and this year, and a tick box per store view to choose which ones are shown (saved per admin user).
+- Targets can be set per store view (the configuration's scope switcher); a store view without its own targets uses those of its website, then the default ones.
+
+### Fixed
+- The tab chosen on a tabbed card was not remembered for an admin user who had never saved a tab before.
+
 ## [1.3.0] - 2026-11-02
 
 ### Added

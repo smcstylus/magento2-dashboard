@@ -65,6 +65,10 @@ attention today.
 
 <sub>Annual tab: target, sales and percentage for every month; the running month shows its forecast (demo data).</sub>
 
+<a href="media/readme/target-stores.png"><img src="media/readme/target-stores.png" alt="The Target card on its By store tab: tick boxes for all stores and each store view, then the whole shop and every store view with this month and this year against their targets (demo data)" width="313"></a>
+
+<sub>By store tab: the whole shop and each store view against its own targets; tick the ones to show (demo data).</sub>
+
 **Lists with a chart**
 
 <a href="media/readme/lists.png"><img src="media/readme/lists.png" alt="The lists card on Last orders: ten orders with customer, items, status and total, and a column chart of the order totals at the bottom (demo data)" width="748"></a>
@@ -110,7 +114,7 @@ plus a nightly pass).
 | Card Cache (seconds) | 300 |
 | Default Display Currency | the base currency |
 | Exchange Rates From | European Central Bank (or Magento rates, or a manual list) |
-| Targets by Month (one row per year) / Default Monthly Target | empty (global, or per website) |
+| Targets by Month (one row per year) / Default Monthly Target | empty (global, per website or per store view) |
 | Order Flow: statuses, stuck after (days), per status, statuses that need no shipping, delivered status | the statuses of new, pending payment, payment review, processing and on hold; 7 days; none |
 | Critical stock at or below / stock lasts less than (days) | 5 / 10 |
 | Cart abandoned after (minutes) / live refresh (seconds) | 60 / 30 |

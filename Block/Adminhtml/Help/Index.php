@@ -61,6 +61,7 @@ class Index extends AbstractHelp
             ['id' => 'cards', 'title' => (string)__('2. Cards'), 'blocks' => [
                 ['type' => 'ul', 'items' => [
                     (string)__('Target: Monthly shows the sales of this month against its target, with a forecast at the current pace; Annual shows every month of the year with its target, its sales and the percentage reached. Targets are set per year and month in the configuration; a month without its own target uses the default monthly target.'),
+                    (string)__('Target, By store: every store view with its target, sales and percentage for this month and this year. Tick the store views you want to see; the choice is saved for each admin user. A store view gets its own targets when they are set on its scope in the configuration, otherwise it uses those of its website or the default ones.'),
                     (string)__('Worth knowing: orders stuck in a status, searches with no result, stock running out, products taking off and abandoned carts, each with a link.'),
                     (string)__('Order flow: the orders in each status, how many are older than the limit, the time from order to shipment and the slowest stage.'),
                     (string)__('Where you sell: a map of the shipping countries. Zoom with the mouse wheel, drag to move, double click to go back.'),

@@ -116,16 +116,16 @@ class Config
      * The target of a month ("Y-m") of a website: its own month target, else the default monthly target; null = no target.
      * Both fall back from the website to the default scope.
      */
-    public function getMonthlyTarget(?int $websiteId = null, ?string $month = null): ?float
+    public function getMonthlyTarget(?int $websiteId = null, ?string $month = null, ?int $storeId = null): ?float
     {
         if ($month !== null) {
             [$year, $m] = array_map('intval', explode('-', $month)) + [0, 0];
-            $own = $this->getYearTargets($websiteId)[$year][$m] ?? null;
+            $own = $this->getYearTargets($websiteId, $storeId)[$year][$m] ?? null;
             if ($own !== null) {
                 return $own;
             }
         }
-        $value = trim((string)$this->scoped('target/monthly', $websiteId));
+        $value = trim((string)$this->scoped('target/monthly', $websiteId, $storeId));
         return $value === '' || (float)$value <= 0 ? null : (float)$value;
     }
 
@@ -135,9 +135,9 @@ class Config
      * @param int|null $websiteId
      * @return array<int, array<int, float>>
      */
-    public function getYearTargets(?int $websiteId = null): array
+    public function getYearTargets(?int $websiteId = null, ?int $storeId = null): array
     {
-        $raw = $this->scoped('target/months', $websiteId);
+        $raw = $this->scoped('target/months', $websiteId, $storeId);
         $rows = is_array($raw) ? $raw : json_decode((string)$raw, true);
         $out = [];
         foreach (is_array($rows) ? $rows : [] as $row) {
@@ -168,10 +168,14 @@ class Config
     /**
      * @param string $path
      * @param int|null $websiteId null = default scope
+     * @param int|null $storeId a store view (falls back to its website, then the default scope); wins over $websiteId
      * @return mixed
      */
-    private function scoped(string $path, ?int $websiteId)
+    private function scoped(string $path, ?int $websiteId, ?int $storeId = null)
     {
+        if ($storeId !== null) {
+            return $this->scopeConfig->getValue(self::PREFIX . $path, ScopeInterface::SCOPE_STORE, $storeId);
+        }
         return $websiteId === null
             ? $this->value($path)
             : $this->scopeConfig->getValue(self::PREFIX . $path, ScopeInterface::SCOPE_WEBSITE, $websiteId);

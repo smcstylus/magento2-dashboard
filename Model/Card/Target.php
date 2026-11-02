@@ -63,7 +63,10 @@ class Target extends AbstractCard
                 }
             }
         }
-        $tab = $this->tab($params, ['monthly', 'annual']);
+        $tab = $this->tab($params, ['monthly', 'annual', 'stores']);
+        if ($tab === 'stores') {
+            return ['tab' => $tab] + $this->byStore($filter);
+        }
         return ['tab' => $tab] + ($tab === 'annual' ? $this->annual($filter, $websiteId) : $this->monthly($filter, $websiteId));
     }
 
@@ -160,15 +163,73 @@ class Target extends AbstractCard
     }
 
     /**
-     * Net sales (grand total minus refunded) between two days, both included, in the display currency.
+     * The whole shop (store id 0, default-scope targets) and every active store view with its own target (store view, else
+     * website, else default scope): this month and this year.
+     * The store filter of the dashboard does not apply; the card lets each user pick the stores it shows.
+     *
+     * @return array<string, mixed>
+     */
+    private function byStore(Filter $filter): array
+    {
+        $now = $filter->now;
+        $year = (int)$now->format('Y');
+        $today = $now->format('Y-m-d');
+        $rows = [];
+        $warnings = [];
+        $any = false;
+        // the whole shop first (store id 0, the default-scope targets), then every store view
+        $all = [['id' => 0, 'code' => 'all', 'name' => '']];
+        foreach (array_merge($all, $this->scope->stores()) as $store) {
+            $id = (int)$store['id'];
+            $sid = $id === 0 ? null : $id;
+            $mTarget = $this->config->getMonthlyTarget(null, $now->format('Y-m'), $sid);
+            $yTarget = null;
+            for ($m = 1; $m <= 12; $m++) {
+                $t = $this->config->getMonthlyTarget(null, sprintf('%04d-%02d', $year, $m), $sid);
+                $yTarget = $t === null ? $yTarget : ($yTarget ?? 0.0) + $t;
+            }
+            $month = $this->sales($filter, $now->format('Y-m-01'), $today, $id);
+            $ytd = $this->sales($filter, $year . '-01-01', $today, $id);
+            $warnings = array_merge($warnings, $month['warnings'], $ytd['warnings']);
+            $mt = $mTarget === null ? null : $this->target($mTarget, $today, $filter);
+            $yt = $yTarget === null ? null : $this->target($yTarget, $today, $filter);
+            foreach ([$mt, $yt] as $c) {
+                $warnings = array_merge($warnings, $c['warnings'] ?? []);
+            }
+            $mtv = $mt && !$mt['warnings'] ? $mt['total'] : null;
+            $ytv = $yt && !$yt['warnings'] ? $yt['total'] : null;
+            $any = $any || $mtv !== null || $ytv !== null;
+            $rows[] = [
+                'store_id' => $id,
+                'code' => (string)$store['code'],
+                'name' => (string)$store['name'],
+                'month' => ['target' => $mtv, 'sales' => $month['total'], 'pct' => $mtv ? $month['total'] / $mtv * 100 : null,
+                    'forecast' => $month['total'] / (int)$now->format('j') * (int)$now->format('t')],
+                'year' => ['target' => $ytv, 'sales' => $ytd['total'], 'pct' => $ytv ? $ytd['total'] / $ytv * 100 : null],
+            ];
+        }
+        return [
+            'currency' => $filter->currency,
+            'month' => $now->format('Y-m'),
+            'year' => $year,
+            'rows' => $rows,
+            'any_target' => $any,
+            'warnings' => array_values(array_unique($warnings)),
+        ];
+    }
+
+    /**
+     * Net sales (grand total minus refunded) between two days, both included, in the display currency;
+     * one store view when $storeId is given (0 = every store), else the dashboard's store filter.
      *
      * @return array{total: float, warnings: string[]}
      */
-    private function sales(Filter $filter, string $from, string $to): array
+    private function sales(Filter $filter, string $from, string $to, ?int $storeId = null): array
     {
         $rows = $this->resource->getConnection()->fetchAll(
             'SELECT day, currency, SUM(grand_total - refunded) amount FROM ' . $this->table('smcstylus_dashboard_daily')
-            . ' WHERE day >= ? AND day <= ?' . $this->storeSql($filter, 'store_id') . ' GROUP BY day, currency',
+            . ' WHERE day >= ? AND day <= ?' . ($storeId === null ? $this->storeSql($filter, 'store_id') : ($storeId === 0 ? '' : ' AND store_id = ' . $storeId))
+            . ' GROUP BY day, currency',
             [$from, $to]
         );
         return $this->converter->sum(array_map(

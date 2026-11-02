@@ -23,7 +23,8 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
     return function (config, element) {
         var root = element, prefs = config.prefs, last = {}, liveTimer = null, saveTimer = null, pending = {};
         var lastActive = Date.now(), IDLE_MS = 600000;
-        var state = {period: prefs.period, stores: prefs.stores, currency: prefs.currency, tabs: prefs.tabs || {}};
+        // tabs must be an object: PHP sends an empty map as [], and keys set on an array are lost by JSON.stringify
+        var state = {period: prefs.period, stores: prefs.stores, currency: prefs.currency, tabs: Object.assign({}, prefs.tabs)};
         var locale = config.locale || 'en-US';
         var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -103,6 +104,8 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
             monthName: function (ym) { return ymd(ym + '-01').toLocaleDateString(locale, {month: 'long', year: 'numeric', timeZone: 'UTC'}); },
             statusLabel: function (code, list) { var s = (list || []).filter(function (x) { return x.code === code; })[0]; return s ? s.label : code; },
             tab: function (card, def) { return state.tabs[card] || def; },
+            pref: function (key) { return prefs[key]; },
+            savePref: function (change) { save(change); },
             setTab: function (card, tab) { state.tabs[card] = tab; save({tabs: state.tabs}); },
             reload: function (code) {
                 var sec = root.querySelector('[data-card="' + code + '"]');

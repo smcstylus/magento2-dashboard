@@ -252,7 +252,7 @@ class Page extends Template
             'm_sales' => 'Amounts', 'm_orders' => 'Orders', 'm_aov' => 'Average order',
             'target_of' => 'you made %1 of %2', 'target_forecast' => 'at this pace you reach %1',
             'days_left' => '%1 days left', 'no_target' => 'No monthly target set.', 'set_target' => 'Set a target',
-            'tb_monthly' => 'Monthly', 'tb_annual' => 'Annual', 'month' => 'Month', 'target' => 'Target', 'achieved' => 'Achieved',
+            'tb_monthly' => 'Monthly', 'tb_annual' => 'Annual', 'tb_stores' => 'By store', 'of_target' => 'of %1', 'month' => 'Month', 'target' => 'Target', 'achieved' => 'Achieved',
             'year_target' => '%1: you made %2 of %3', 'forecast_n' => 'forecast %1', 'no_month_target' => 'no target',
             'invoiced_ago' => '%1 days ago', 'stock_detail' => 'in stock %1 · reserved %2',
             'stock_negative' => 'Below zero: open orders reserve more than the sources hold. Magento releases a reservation only when the order is shipped or canceled.',

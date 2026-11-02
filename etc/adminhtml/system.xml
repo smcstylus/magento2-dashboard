@@ -12,7 +12,7 @@
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
     <system>
-        <section id="smc_dashboard" translate="label" sortOrder="350" showInDefault="1" showInWebsite="1">
+        <section id="smc_dashboard" translate="label" sortOrder="350" showInDefault="1" showInWebsite="1" showInStore="1">
             <label>Dashboard</label>
             <tab>smcstylus</tab>
             <resource>SMCstylus_Dashboard::config</resource>
@@ -62,15 +62,15 @@
                     <comment>One currency per line, for example RON=4.9750</comment>
                 </field>
             </group>
-            <group id="target" translate="label" sortOrder="30" showInDefault="1" showInWebsite="1">
+            <group id="target" translate="label" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
                 <label>Monthly Target</label>
-                <field id="months" translate="label comment" sortOrder="5" showInDefault="1" showInWebsite="1">
+                <field id="months" translate="label comment" sortOrder="5" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Targets by Month</label>
                     <frontend_model>SMCstylus\Dashboard\Block\Adminhtml\System\MonthlyTargets</frontend_model>
                     <backend_model>Magento\Config\Model\Config\Backend\Serialized\ArraySerialized</backend_model>
-                    <comment>One row per year, the target of each month in the default display currency. An empty month uses the default monthly target below. Set it on a website to give that website its own targets.</comment>
+                    <comment>One row per year, the target of each month in the default display currency. An empty month uses the default monthly target below. Set it on a website or a store view to give it its own targets (the By store tab of the Target card).</comment>
                 </field>
-                <field id="monthly" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="1">
+                <field id="monthly" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Default Monthly Target</label>
                     <validate>validate-number validate-zero-or-greater</validate>
                     <comment>For every month without its own target above. In the default display currency. Empty: no target for those months.</comment>

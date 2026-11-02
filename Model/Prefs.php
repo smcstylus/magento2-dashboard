@@ -138,6 +138,14 @@ class Prefs
                 $order[] = $code;
             }
         }
+        // what the Target card's By store tab shows: 0 = the whole shop, else store view ids; none chosen = everything
+        $targetStores = [];
+        foreach ((array)($in['target_stores'] ?? []) as $id) {
+            if ((is_int($id) || (is_string($id) && ctype_digit($id))) && in_array((int)$id, array_merge([0], $active), true)) {
+                $targetStores[] = (int)$id;
+            }
+        }
+        $targetStores = array_values(array_unique($targetStores));
         return [
             'theme' => in_array($theme, self::THEMES, true) ? $theme : 'clear',
             'layout' => in_array($layout, self::LAYOUTS, true) ? $layout : 'frame',
@@ -149,6 +157,7 @@ class Prefs
             'stores' => $stores,
             'tabs' => $tabs,
             'order' => $order,
+            'target_stores' => $targetStores,
         ];
     }
 
