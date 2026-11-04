@@ -250,11 +250,15 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
     function table(cols, rows) {
         return '<table class="smcd-tbl"><thead><tr>' + cols.map(function (c) {
             return '<th' + (c.r ? ' class="r"' : '') + '>' + esc(c.h) + '</th>';
-        }).join('') + '</tr></thead><tbody>' + rows.map(function (r, i) {
+        }).join('') + '</tr></thead><tbody>' + trs(cols, rows) + '</tbody></table>';
+    }
+
+    function trs(cols, rows) {
+        return rows.map(function (r, i) {
             return '<tr style="--r:' + i + '">' + r.map(function (cell, j) {
                 return '<td' + (cols[j].r ? ' class="r num"' : '') + '>' + cell + '</td>';
             }).join('') + '</tr>';
-        }).join('') + '</tbody></table>';
+        }).join('');
     }
 
     function bar(v, max, i) {
@@ -608,7 +612,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
     }
 
     var TABS = {
-        money: ['coupons', 'refunds', 'payments', 'shipping', 'groups', 'rates'],
+        money: ['today', 'coupons', 'refunds', 'payments', 'shipping', 'groups', 'rates'],
         reviews: ['pending', 'scores'],
         audience: ['returning', 'newsletter', 'cities'],
         todo: ['unshipped', 'returns'],
@@ -633,9 +637,73 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
 
     function empty(ctx, key) { return '<p class="smcd-state">' + esc(ctx.t(key || 'no_data')) + '</p>'; }
 
+    // ---------- Money > Today (1.10.0): today's sold items, paged like the Now list with the same per-user settings ----------
+    // what is on screen, so a re-render (theme, resize) draws the loaded rows again, not only the first page
+    var T = {of: null, rows: [], more: false, busy: false};
+
+    function todayCols(ctx) {
+        return [{h: ctx.t('country')}, {h: ctx.t('buyer')}, {h: ctx.t('group')}, {h: ctx.t('product')}, {h: ctx.t('qty'), r: 1}, {h: ctx.t('amount'), r: 1}];
+    }
+    function qty(v, ctx) { return v % 1 ? ctx.num(v) : ctx.int(v); }
+    function todayCells(r, ctx, cur) {
+        var c = r.country || {}, b = r.buyer, o = r.order || {};
+        var other = r.order_currency && r.order_currency !== cur ? ' title="' + esc(ctx.money(r.order_amount, r.order_currency)) + '"' : '';
+        return [c.iso2 ? flag(c.iso2, ctx) + esc(c.name || c.iso2) : '—',
+            (b ? (b.url ? '<a href="' + esc(b.url) + '">' + esc(b.name) + '</a>' : esc(b.name)) : esc(ctx.t('guest')))
+                + '<br><small><a href="' + esc(o.url) + '">#' + esc(o.increment_id) + '</a></small>',
+            esc(r.group || '—'), prodCell(r.product || {}, ctx), esc(qty(r.qty, ctx)), '<b' + other + '>' + esc(ctx.money(r.amount)) + '</b>'];
+    }
+    function todayCap(ctx) { return +ctx.pref('live_max') || 1000; }
+
+    /** Subtotal of the whole day, "N of M", Load more and the list height: min(visible rows, maximum) rows, then it scrolls. */
+    function todayPaint(sec, d, ctx) {
+        var list = sec.querySelector('[data-role=tlist]'), foot = sec.querySelector('[data-role=tfoot]');
+        if (!list) { return; }
+        var tot = d.total || {}, n = T.rows.length, cap = todayCap(ctx), all = Math.min(tot.rows || 0, cap);
+        foot.innerHTML = (n ? '<small>' + esc(ctx.t('n_of_m', ctx.int(n), ctx.int(Math.max(n, all)))) + '</small>' : '')
+            + (T.more && n < cap ? '<button type="button" class="smcd-btn smcd-lmore" data-role="tmore">' + esc(ctx.t('load_more')) + '</button>' : '');
+        var rows = list.querySelectorAll('tbody tr'), v = Math.min(+ctx.pref('live_rows') || 8, cap), tbl = list.querySelector('table');
+        list.style.maxHeight = rows.length > v ? (tbl.offsetTop + rows[v].offsetTop) + 'px' : '';
+    }
+
+    function todayMore(sec, d, ctx) {
+        var last = T.rows[T.rows.length - 1];
+        if (T.busy || !last) { return; }
+        T.busy = true;
+        var btn = sec.querySelector('[data-role=tmore]');
+        if (btn) { btn.disabled = true; }
+        ctx.moneyFeed({before: last.key, loaded: T.rows.length}).then(function (j) {
+            T.busy = false;
+            if (!j.ok) { todayPaint(sec, d, ctx); return; }
+            var have = {};
+            T.rows.forEach(function (r) { have[r.key] = 1; });
+            var add = (j.data.rows || []).filter(function (r) { return !have[r.key]; });
+            T.rows = T.rows.concat(add);
+            T.more = !!j.data.has_more;
+            sec.querySelector('[data-role=tlist] tbody').insertAdjacentHTML('beforeend', trs(todayCols(ctx), add.map(function (r) { return todayCells(r, ctx, d.currency); })));
+            todayPaint(sec, d, ctx);
+            (sec.querySelector('[data-role=tmore]') || sec.querySelector('[data-role=tlist]')).focus();
+        }).catch(function () { T.busy = false; todayPaint(sec, d, ctx); });
+    }
+
+    function todayBody(d, ctx) {
+        if (T.of !== d) { T = {of: d, rows: (d.rows || []).slice(), more: !!d.has_more, busy: false}; }
+        var tot = d.total || {};
+        return T.rows.length ? '<div class="smcd-tlist" data-role="tlist" tabindex="0" aria-label="' + esc(ctx.t('tb_today')) + '">'
+            + table(todayCols(ctx), T.rows.map(function (r) { return todayCells(r, ctx, d.currency); })) + '</div>'
+            + '<p class="smcd-tsum">' + ctx.th('today_total', '<b class="num">' + esc(ctx.money(tot.amount || 0)) + '</b>', '<b class="num">' + esc(qty(tot.qty || 0, ctx)) + '</b>',
+                '<b class="num">' + esc(ctx.int(tot.orders || 0)) + '</b>') + '</p><div class="smcd-lfoot" data-role="tfoot"></div>'
+            : empty(ctx, 'no_sales_today');
+    }
+
     R.money = function (sec, d, ctx) {
         var rows = d.rows || [], body, max;
+        // a re-render of the same answer keeps the list's scroll position
+        var old = sec.querySelector('[data-role=tlist]'), top = T.of === d && old ? old.scrollTop : 0;
         switch (d.tab) {
+        case 'today':
+            body = todayBody(d, ctx);
+            break;
         case 'refunds':
             body = stats([[ctx.t('refunded'), ctx.money(d.refunded), ctx.t('of_sales', ctx.pct(d.refunded_pct))],
                 [ctx.t('creditmemos'), ctx.int(d.creditmemos)],
@@ -683,6 +751,12 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
                 })) : '');
         }
         tabbed(sec, 'money', d, ctx, body);
+        if (d.tab === 'today') {
+            todayPaint(sec, d, ctx);
+            if (top) { sec.querySelector('[data-role=tlist]').scrollTop = top; }
+            var more = sec.querySelector('[data-role=tfoot]');
+            if (more) { more.addEventListener('click', function (e) { if (e.target.closest('[data-role=tmore]')) { todayMore(sec, d, ctx); } }); }
+        }
         sec.querySelectorAll('[data-spark]').forEach(function (svg) {
             charts.spark(svg, ctx.root, (rows[+svg.getAttribute('data-spark')].series || []).map(function (x) { return x.rate; }));
         });

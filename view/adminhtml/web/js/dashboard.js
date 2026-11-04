@@ -129,14 +129,22 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
                 var tb = String(state.tabs[code] || ''), extra = {tab: tb};
                 if (code === 'reports') { extra = {tab: tb.split(':')[0], range: tb.split(':')[1] || '12m'}; }
                 if (code === 'live') { extra = liveParams(); }
+                if (code === 'money') { extra = moneyParams(); }
                 loadCard(sec, code, null, extra);
             },
             /** One page of the Now card's list (1.9.0) with the user's settings plus `extra` (before, loaded). */
             liveFeed: function (extra) { return getCard('live', Object.assign(liveParams(), extra)); },
+            /** One page of Money > Today (1.10.0), with the same visible rows / maximum as the Now list, plus `extra`. */
+            moneyFeed: function (extra) { return getCard('money', Object.assign(moneyParams(), extra)); },
             tabs: tabs
         };
         function liveParams() {
             return {feed: 1, limit: prefs.live_rows, max: prefs.live_max, type: prefs.live_type, sort: prefs.live_sort};
+        }
+        /** Money's own request: its tab, and on Today (the default tab) the list settings. */
+        function moneyParams() {
+            var tb = state.tabs.money || cards.TABS.money[0];
+            return tb === 'today' ? {tab: tb, limit: prefs.live_rows, max: prefs.live_max} : {tab: tb};
         }
         Object.defineProperty(ctx, 'calm', {get: function () { return reduce || !prefs.animations || root.getAttribute('data-calm') === '1'; }});
 
@@ -229,9 +237,10 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
             tabs(sec.querySelector('[data-role=tabs]'), function (k) { state.tabs.details = k; save({tabs: state.tabs}); open(k); });
             open(cur);
         }
+        var OWN = ['reports', 'live', 'money'];
         function sections() { return root.querySelectorAll('.smcd-bento > [data-card]'); }
         // cards that scan the whole period are slower: their own batch, so the fast cards do not wait for them
-        var SCAN = ['map', 'hours', 'money', 'audience'], generation = {fast: 0, scan: 0};
+        var SCAN = ['map', 'hours', 'audience'], generation = {fast: 0, scan: 0};
         function failed(sec, code, j) {
             sec.innerHTML = '<h3>' + esc(t('c_' + code)) + '</h3>' + stateHtml(j && j.status === 403 ? t('denied') : t('failed'), !(j && j.status === 403));
             sourceBadge(sec);
@@ -266,8 +275,8 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
                 if (code === 'details') { details(sec); return; }
                 sec.hidden = (prefs.hidden || []).indexOf(code) >= 0;
                 if (sec.hidden) { return; }
-                // reports and the Now card carry their own parameters: their own request
-                if (code === 'reports' || code === 'live') { ctx.reload(code); return; }
+                // reports, the Now card and Money (Today is paged, never cached) carry their own parameters: their own request
+                if (OWN.indexOf(code) >= 0) { ctx.reload(code); return; }
                 batches[SCAN.indexOf(code) >= 0 ? 'scan' : 'fast'].push(code);
                 secs[code] = sec;
                 sec.classList.add('smcd-busy');
@@ -452,7 +461,8 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
                 + '<h4>' + esc(t('behaviour')) + '</h4>'
                 + '<div class="smcd-opt"><span>' + esc(t('animations')) + '</span>' + sw(prefs.animations, 'data-pref="animations"') + '</div>'
                 + '<div class="smcd-opt"><span>' + esc(t('live_refresh')) + '</span>' + sw(prefs.live, 'data-pref="live"') + '</div>'
-                + (config.cards.indexOf('live') >= 0 ? '<h4>' + esc(t('live_list')) + '</h4>'
+                // 1.10.0: the same two settings for the Now list and Money > Today
+                + (config.cards.indexOf('live') >= 0 || config.cards.indexOf('money') >= 0 ? '<h4>' + esc(t('live_list')) + '</h4><p class="smcd-dnote">' + esc(t('lists_note')) + '</p>'
                     + [['live_rows', [8, 15, 20]], ['live_max', [8, 20, 50, 100, 0]]].map(function (o) {
                         return '<div class="smcd-opt"><span>' + esc(t(o[0])) + '</span><span class="smcd-mtabs" data-role="' + o[0] + '" role="group" aria-label="' + esc(t(o[0])) + '"><i class="smcd-pill"></i>'
                             + o[1].map(function (v) { return '<button type="button" data-tab="' + v + '"' + (v === prefs[o[0]] ? ' class="on"' : '') + '>' + esc(v ? String(v) : t('all')) + '</button>'; }).join('') + '</span></div>';
@@ -476,7 +486,13 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
                 });
             });
             ['live_rows', 'live_max'].forEach(function (k) {
-                tabs(box.querySelector('[data-role=' + k + ']'), function (v) { var ch = {}; ch[k] = +v; save(ch); ctx.reload('live'); });
+                tabs(box.querySelector('[data-role=' + k + ']'), function (v) {
+                    var ch = {};
+                    ch[k] = +v;
+                    save(ch);
+                    ctx.reload('live');
+                    if (moneyParams().tab === 'today') { ctx.reload('money'); }
+                });
             });
             var lay = box.querySelector('[data-role=layout]');
             root.addEventListener('transitionend', function () { placePill(lay); }, {once: true});
@@ -507,7 +523,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
                     if (code === 'other' && other) { other.hidden = !on; return; }
                     if (['orders', 'products', 'customers', 'search'].indexOf(code) >= 0) { details(root.querySelector('[data-card="details"]')); return; }
                     var sec = root.querySelector('[data-card="' + code + '"]');
-                    if (sec) { sec.hidden = !on; if (on) { if (code === 'live' || code === 'reports') { ctx.reload(code); } else { loadCard(sec, code); } } }
+                    if (sec) { sec.hidden = !on; if (on) { if (OWN.indexOf(code) >= 0) { ctx.reload(code); } else { loadCard(sec, code); } } }
                     if (code === 'live') { startLive(); }
                 });
             });

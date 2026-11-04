@@ -1,6 +1,6 @@
 <?php
 /**
- * SMCstylus_Dashboard – Money details: coupons, refunds, payment methods, shipping methods, customer groups and exchange rates.
+ * SMCstylus_Dashboard – Money details: today's sales, coupons, refunds, payment methods, shipping methods, customer groups and exchange rates.
  *
  * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
  * @copyright Copyright (c) 2026 Mihai Calin Simion
@@ -11,9 +11,12 @@ declare(strict_types=1);
 
 namespace SMCstylus\Dashboard\Model\Card;
 
+use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\Locale\ListsInterface;
 use SMCstylus\Dashboard\Model\Config;
+use SMCstylus\Dashboard\Model\ProductLinks;
 use SMCstylus\Dashboard\Model\Query\Filter;
 use SMCstylus\Dashboard\Model\Query\PeriodResolver;
 use SMCstylus\Dashboard\Model\Query\StoreScope;
@@ -23,6 +26,9 @@ use SMCstylus\Dashboard\Model\Rate\RateRepository;
 class Money extends AbstractMoneyCard
 {
     private const LIMIT = 10;
+
+    /** Tabs, the first is the default (1.10.0: Today, the most used). */
+    public const TABS = ['today', 'coupons', 'refunds', 'payments', 'shipping', 'groups', 'rates'];
 
     /** Days back for the change and the trend line of the Exchange rates tab. */
     private const RATE_DAYS = 30;
@@ -35,6 +41,12 @@ class Money extends AbstractMoneyCard
     private Config $config;
     /** @var RateRepository */
     private RateRepository $rates;
+    /** @var ProductLinks */
+    private ProductLinks $links;
+    /** @var ListsInterface */
+    private ListsInterface $lists;
+    /** @var UrlInterface */
+    private UrlInterface $url;
 
     /**
      * @param ResourceConnection $resource
@@ -44,6 +56,9 @@ class Money extends AbstractMoneyCard
      * @param StoreScope $scope
      * @param Config $config
      * @param RateRepository $rates
+     * @param ProductLinks $links
+     * @param ListsInterface $lists
+     * @param UrlInterface $url
      */
     public function __construct(
         ResourceConnection $resource,
@@ -52,13 +67,19 @@ class Money extends AbstractMoneyCard
         ScopeConfigInterface $scopeConfig,
         StoreScope $scope,
         Config $config,
-        RateRepository $rates
+        RateRepository $rates,
+        ProductLinks $links,
+        ListsInterface $lists,
+        UrlInterface $url
     ) {
         parent::__construct($resource, $periods, $converter);
         $this->scopeConfig = $scopeConfig;
         $this->scope = $scope;
         $this->config = $config;
         $this->rates = $rates;
+        $this->links = $links;
+        $this->lists = $lists;
+        $this->url = $url;
     }
 
     public function code(): string
@@ -68,9 +89,10 @@ class Money extends AbstractMoneyCard
 
     public function data(Filter $filter, array $params): array
     {
-        $tab = $this->tab($params, ['coupons', 'refunds', 'payments', 'shipping', 'groups', 'rates']);
+        $tab = $this->tab($params, self::TABS);
         $warnings = [];
         $body = match ($tab) {
+            'today' => $this->today($filter, $params, $warnings),
             'rates' => $this->exchangeRates($filter),
             'refunds' => $this->refunds($filter, $warnings),
             'payments' => $this->payments($filter, $warnings),
@@ -79,6 +101,104 @@ class Money extends AbstractMoneyCard
             default => $this->coupons($filter, $warnings),
         };
         return ['currency' => $filter->currency, 'tab' => $tab] + $body + ['warnings' => array_values(array_unique($warnings))];
+    }
+
+    /**
+     * Today tab (1.10.0): one row per item sold today (store-timezone day of the filter clock; non-canceled orders; parent items
+     * only, so a configurable or bundle counts once), newest first, paged like the Now card's list: `limit` rows per page and
+     * `max` rows at most (Live::feedQuery, the same per-user settings), `loaded` rows already shown and `before` =
+     * "ISO time|item id" of the last one. Amounts: row total incl. tax minus discount, base currency converted at the rate of
+     * the order's UTC day like the other tabs; the subtotal covers every row of the day, not only the loaded ones.
+     * Buyer privacy: first name and the initial of the last name, nothing for guests, never the e-mail.
+     *
+     * @param string[] $warnings
+     * @return array<string, mixed>
+     */
+    private function today(Filter $filter, array $params, array &$warnings): array
+    {
+        $q = Live::feedQuery($params);
+        $cursor = preg_match('/^(\d{4}-\d\d-\d\d)T(\d\d:\d\d:\d\d)Z\|(\d{1,18})$/', is_string($params['before'] ?? null) ? $params['before'] : '', $m)
+            ? [$m[1] . ' ' . $m[2], (int)$m[3]] : null;
+        $utc = new \DateTimeZone('UTC');
+        $start = $filter->now->setTime(0, 0);
+        $dayFrom = $start->setTimezone($utc)->format('Y-m-d H:i:s');
+        $dayTo = $start->modify('+1 day')->setTimezone($utc)->format('Y-m-d H:i:s');
+        $db = $this->resource->getConnection();
+        $amount = 'COALESCE(i.%1$srow_total_incl_tax, i.%1$srow_total + COALESCE(i.%1$stax_amount, 0), 0) - COALESCE(i.%1$sdiscount_amount, 0)';
+        $from = ' FROM ' . $this->table('sales_order_item') . ' i JOIN ' . $this->table('sales_order') . ' o ON o.entity_id = i.order_id';
+        $where = " WHERE i.parent_item_id IS NULL AND o.state <> 'canceled' AND o.store_id IS NOT NULL AND o.created_at >= ? AND o.created_at < ?"
+            . $this->storeSql($filter, 'o.store_id');
+        $bind = [$dayFrom, $dayTo];
+
+        $total = ['rows' => 0, 'orders' => 0, 'qty' => 0.0, 'amount' => 0.0];
+        foreach ($db->fetchAll('SELECT DATE(o.created_at) day, o.base_currency_code currency, COUNT(*) n, SUM(i.qty_ordered) qty, SUM('
+            . sprintf($amount, 'base_') . ') amount' . $from . $where . ' GROUP BY DATE(o.created_at), o.base_currency_code', $bind) as $g) {
+            $total['rows'] += (int)$g['n'];
+            $total['qty'] += (float)$g['qty'];
+            $total['amount'] += $this->conv($g, 'amount', $filter, $warnings);
+        }
+        $total['orders'] = (int)$db->fetchOne('SELECT COUNT(DISTINCT o.entity_id)' . $from . $where, $bind);
+
+        $cap = $q['max'] ?: Live::HARD_CAP;
+        $limit = max(0, min($q['limit'], $cap - $q['loaded']));
+        if ($cursor !== null) {
+            $where .= ' AND (o.created_at < ? OR (o.created_at = ? AND i.item_id < ?))';
+            array_push($bind, $cursor[0], $cursor[0], $cursor[1]);
+        }
+        // Adobe Commerce keeps one row per staged version: join the current one only
+        $version = $this->currentVersion('pe', $this->linkColumn('catalog_product_entity'));
+        $address = fn(string $alias, string $type) => ' LEFT JOIN ' . $this->table('sales_order_address')
+            . " $alias ON $alias.parent_id = o.entity_id AND $alias.address_type = '$type'";
+        // limit + 1: one row past the page says whether there is more
+        $rows = $limit ? $db->fetchAll(
+            'SELECT i.item_id, i.name, i.sku, i.qty_ordered qty, pe.entity_id product_id, o.entity_id order_id, o.increment_id, o.created_at,
+                o.base_currency_code currency, o.order_currency_code, o.customer_id, o.customer_is_guest, o.customer_firstname, o.customer_lastname,
+                COALESCE(g.customer_group_code, \'\') grp, COALESCE(sa.country_id, ba.country_id, \'\') country, '
+            . sprintf($amount, 'base_') . ' base_amount, ' . sprintf($amount, '') . ' order_amount' . $from
+            . ' LEFT JOIN ' . $this->table('catalog_product_entity') . " pe ON pe.entity_id = i.product_id$version"
+            . ' LEFT JOIN ' . $this->table('customer_group') . ' g ON g.customer_group_id = o.customer_group_id'
+            // the shipping address, the billing one for virtual orders
+            . $address('sa', 'shipping') . $address('ba', 'billing')
+            . $where . ' ORDER BY o.created_at DESC, i.item_id DESC LIMIT ' . ($limit + 1),
+            $bind
+        ) : [];
+        $more = count($rows) > $limit;
+        $rows = array_slice($rows, 0, $limit);
+        $links = $this->links->get(array_column($rows, 'product_id'), $filter->storeIds);
+        $names = [];
+        $out = [];
+        foreach ($rows as $r) {
+            $at = gmdate('Y-m-d\TH:i:s\Z', (int)strtotime($r['created_at'] . ' UTC'));
+            $iso = strtoupper((string)$r['country']);
+            if ($iso !== '' && !isset($names[$iso])) {
+                $names[$iso] = (string)$this->lists->getCountryTranslation($iso) ?: $iso;
+            }
+            $customer = $r['customer_id'] !== null && !(int)$r['customer_is_guest'];
+            $first = (string)strtok(trim((string)$r['customer_firstname']), ' ');
+            $last = trim((string)$r['customer_lastname']);
+            $pid = (int)$r['product_id'];
+            $out[] = [
+                'key' => $at . '|' . (int)$r['item_id'],
+                'at' => $at,
+                'country' => ['iso2' => $iso, 'name' => $names[$iso] ?? ''],
+                // privacy: first name and the initial of the last name only
+                'buyer' => $customer ? ['name' => trim($first . ($last === '' ? '' : ' ' . mb_strtoupper(mb_substr($last, 0, 1)) . '.')),
+                    'url' => $this->url->getUrl('customer/index/edit', ['id' => (int)$r['customer_id']])] : null,
+                'group' => (string)$r['grp'],
+                'order' => ['increment_id' => (string)$r['increment_id'], 'url' => $this->url->getUrl('sales/order/view', ['order_id' => (int)$r['order_id']])],
+                'product' => ['name' => (string)$r['name'], 'sku' => (string)$r['sku'], 'url' => $links[$pid]['url'] ?? null, 'admin_url' => $links[$pid]['admin_url'] ?? null],
+                'qty' => (float)$r['qty'],
+                'amount' => $this->convertDay(substr((string)$r['created_at'], 0, 10), (string)$r['currency'], (float)$r['base_amount'], $filter, $warnings),
+                'order_amount' => (float)$r['order_amount'],
+                'order_currency' => (string)$r['order_currency_code'],
+            ];
+        }
+        return [
+            'rows' => $out,
+            'has_more' => $more && $q['loaded'] + count($out) < $cap,
+            'total' => $total,
+            'feed' => ['limit' => $q['limit'], 'max' => $q['max']],
+        ];
     }
 
     /**

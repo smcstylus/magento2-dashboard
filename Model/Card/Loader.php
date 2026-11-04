@@ -30,6 +30,9 @@ class Loader
     /** Request keys that are not card-specific params. */
     private const OWN = ['card', 'cards', 'period', 'stores', 'currency', 'tab', 'form_key', 'isAjax', 'key', '_'];
 
+    /** card:tab answers never cached (1.10.0: Money > Today changes with every order and is paged). */
+    private const LIVE_TABS = ['money:today'];
+
     /** @var CardPool */
     private CardPool $pool;
     /** @var Prefs */
@@ -135,7 +138,8 @@ class Loader
                 'data' => $card->data($filter, $extra + ['tab' => $tab]),
                 'updated_at' => gmdate('Y-m-d\TH:i:s\Z'),
             ];
-            if ($useCache) {
+            // the tab the card answered (an empty or unknown tab is its default one)
+            if ($useCache && !in_array($code . ':' . ($body['data']['tab'] ?? ''), self::LIVE_TABS, true)) {
                 $this->cache->save($this->json->serialize($body), $key, [self::CACHE_TAG], $ttl);
             }
             return ['status' => 200, 'body' => $body];

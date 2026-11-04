@@ -569,3 +569,11 @@ html.smcd-noscroll{overflow:hidden}
 .smcd-lfoot small{font-size:11.5px;color:var(--ink3)}
 .smcd-lfoot .smcd-lmore{margin-left:auto;padding:6px 12px;font-size:12.5px}
 .smcd .smcd-lnew{font:600 11.5px var(--font);padding:4px 10px;border-radius:999px;border:0;background:var(--a1);color:#fff;cursor:pointer;box-shadow:none;margin:0;min-width:0}
+/* 1.10.0: Money > Today — list height set in JS (visible rows), scrolls beyond; subtotal of the whole day under it */
+.smcd-tlist{position:relative;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.smcd-tlist:focus-visible{outline:2px solid var(--a1);outline-offset:2px}
+.smcd-tlist .smcd-tbl{margin-top:0}
+.smcd-tlist td:first-child{white-space:nowrap}
+.smcd-tsum{margin:8px 0 0;font-size:12.5px;color:var(--ink2)}
+.smcd-tsum b{color:var(--ink)}
+.smcd-drawer .smcd-dnote{margin:-6px 0 10px;font-size:12px;color:var(--ink3)}

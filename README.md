@@ -41,7 +41,7 @@ attention today.
 | 📊 **Everything the old dashboard had** | Lifetime sales, average order, revenue, tax, shipping and quantity, the orders / amounts chart (24 h to 2 years), last orders, bestsellers, most viewed, new and top customers, last and top search terms — plus top categories and products without sales in 90 days; product names open the product on the shop, a pencil opens it in the admin. |
 | 💱 **One currency** | Stores with different base currencies are converted at the rate of the order day (European Central Bank history, Magento rates or your own list); each user picks the currency to read. An Exchange rates tab shows the rate in use, its day and source, the change in 30 days and a trend line. |
 | 🧭 **What needs attention** | Targets by month with a monthly view and forecast, a year view month by month and each store drawn like the monthly view, automatic insights (stuck orders, searches with no result, stock running out, products taking off, abandoned carts), order flow by status, paid orders not shipped. |
-| 🗺️ **Where and when** | Sales map (zoom and drag), buying hours by weekday, top cities, new vs returning customers, coupons, refunds, payment and shipping methods, customer groups, categories. |
+| 🗺️ **Where and when** | Today's sales item by item (country, buyer as first name and initial, group, product, quantity, amount) with the day's subtotal, sales map (zoom and drag), buying hours by weekday, top cities, new vs returning customers, coupons, refunds, payment and shipping methods, customer groups, categories. |
 | ⭐ **Reviews** | Reviews to approve, edited in a pop-up (status, store views, texts, star ratings; approve or delete in one click), and scores per store: average stars, 1–5 spread, approved and waiting; with SMCstylus Reviews also the shop reply, verified buyers, helpful votes and photos. |
 | 📈 **Advanced reports** | Sales by store, categories, new vs returning customers, payments, cart-to-order funnel, retention by month, refunds and delivery times over 6 months, 12 months or 3 years. |
 | 🌐 **Traffic and edge (optional)** | Connect Google Analytics 4 for sources and campaigns with their conversion, pages, products viewed / added to cart / bought, the visit-to-purchase funnel, devices, countries and visitors right now; connect Cloudflare for traffic, the most requested URLs and those answered 404 or 5xx, cache, security events, real-user speed and errors. |
@@ -150,8 +150,8 @@ Save, then press **Test connection**. Keys are stored encrypted and never shown 
 the data once an hour; the first figures appear after the next run. On the Cloudflare Free plan
 some reports (security events, longer ranges) are not available and the card says so.
 
-Each admin user sets theme, layout, animations, live feed, the rows and maximum of the Now card's event
-list and the cards to show under **Customise** on the dashboard. A setting changed with `bin/magento config:set` reaches the menu
+Each admin user sets theme, layout, animations, live feed, the rows and maximum of the lists (the Now card's
+events and Money › Today) and the cards to show under **Customise** on the dashboard. A setting changed with `bin/magento config:set` reaches the menu
 after `bin/magento cache:clean config block_html`.
 
 ## What it does not do

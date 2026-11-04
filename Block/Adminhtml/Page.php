@@ -377,10 +377,13 @@ class Page extends Template
             'rate_source_cfg' => 'Rate source in the settings: %1', 'rs_ecb' => 'European Central Bank', 'rs_magento' => 'Magento currency rates', 'rs_manual' => 'Manual rates',
             'rates_eur_stores' => 'Stores already in %1: %2', 'manual_note' => 'A manual rate changes only when someone edits it in the settings.',
             // 1.9.0: Now card list
-            'live_list' => 'Now: list of events', 'live_rows' => 'Visible rows', 'live_max' => 'Maximum events',
+            'live_list' => 'Lists: visible rows / maximum', 'live_rows' => 'Visible rows', 'live_max' => 'Maximum rows',
             'lf_order' => 'Orders', 'lf_failed_payment' => 'Failed payments', 'lf_customer' => 'New customers', 'lf_abandoned_cart' => 'Abandoned carts',
             'lf_review' => 'Reviews', 'newest_first' => 'Newest first', 'oldest_first' => 'Oldest first', 'n_new' => '%1 new', 'n_of_m' => '%1 of %2',
             'ev_types' => 'Event type', 'sort_by' => 'Sort', 'events_24h' => 'Events of the last 24 hours',
+            // 1.10.0: Money > Today
+            'tb_today' => 'Today', 'buyer' => 'Buyer', 'amount' => 'Amount', 'no_sales_today' => 'No sales today yet.',
+            'today_total' => 'Subtotal: %1 · quantity %2 · %3 orders', 'lists_note' => 'Now events and Money › Today',
         ];
         return array_map(static fn(string $text) => (string)__($text), $s);
     }

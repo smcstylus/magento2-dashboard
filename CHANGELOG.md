@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.10.0] - 2026-11-04
+
+### Added
+- Money card: a Today tab, first and the default — every product sold today (the store day, from midnight) in the chosen stores, newest first: country of the shipping address (billing for virtual orders) with its flag, the buyer (first name and the initial of the last name, linked to the customer in the admin; “Guest” without an account) with the order number below linking to the order, customer group, product (shop page, pencil to edit it in the admin) with its SKU, quantity and amount (row total with tax minus the discount, in the dashboard currency; hover for the order currency). A configurable or bundle product counts once; canceled orders are left out.
+- Money > Today: the subtotal of the whole day under the list (amount, quantity, number of orders), not only of the rows loaded.
+
+### Changed
+- Money > Today uses the same per-user list settings as the Now list (visible rows 8, 15 or 20; maximum 8, 20, 50, 100 or All, at most 1,000) with the same behaviour: the list shows that many rows and scrolls, Load more brings the next ones, the footer says “N of M”. Customise names the section “Lists: visible rows / maximum” (Now events and Money › Today); “Maximum events” is now “Maximum rows”.
+- The Money card is loaded in its own request; its Today tab is never cached (it changes with every order and is paged).
+
 ## [1.9.1] - 2026-11-04
 
 ### Fixed
