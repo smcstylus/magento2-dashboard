@@ -238,15 +238,21 @@ class ReviewEditor
     }
 
     /**
-     * Active product ratings (and any rating the review already has a vote for), with their options and the chosen one.
+     * The ratings the storefront shows for this review: active product ratings assigned to one of the review's store
+     * views (as on the product page), plus any rating the review already has a vote for; with options and the chosen one.
      */
     private function ratings(int $reviewId): array
     {
         $db = $this->resource->getConnection();
         $chosen = $db->fetchPairs('SELECT rating_id, option_id FROM ' . $this->table('rating_option_vote') . ' WHERE review_id = ?', [$reviewId]);
+        $stores = array_map('intval', $db->fetchCol('SELECT store_id FROM ' . $this->table('review_store') . ' WHERE review_id = ? AND store_id > 0', [$reviewId]));
+        // a review visible only in the admin store keeps every active rating
+        $inStores = $stores
+            ? ' AND EXISTS (SELECT 1 FROM ' . $this->table('rating_store') . ' rs WHERE rs.rating_id = r.rating_id AND rs.store_id IN (' . implode(',', $stores) . '))'
+            : '';
         $rows = $db->fetchAll(
             'SELECT r.rating_id, r.rating_code FROM ' . $this->table('rating') . ' r JOIN ' . $this->table('rating_entity')
-            . " e ON e.entity_id = r.entity_id AND e.entity_code = 'product' WHERE r.is_active = 1"
+            . " e ON e.entity_id = r.entity_id AND e.entity_code = 'product' WHERE (r.is_active = 1" . $inStores . ')'
             . ($chosen ? ' OR r.rating_id IN (' . implode(',', array_map('intval', array_keys($chosen))) . ')' : '') . ' ORDER BY r.position, r.rating_id'
         );
         $options = [];

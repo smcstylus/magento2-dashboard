@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.9.1] - 2026-11-04
+
+### Fixed
+- Review pop-up: it listed every active rating (Quality, Value, Price) although the shop shows only the ratings assigned to the review's store views. It now shows the same ratings as the product page, plus any rating the review already has a vote for.
+
 ## [1.9.0] - 2026-11-04
 
 ### Added
