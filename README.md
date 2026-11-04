@@ -38,13 +38,14 @@ attention today.
 
 | | |
 | --- | --- |
-| 📊 **Everything the old dashboard had** | Lifetime sales, average order, revenue, tax, shipping and quantity, the orders / amounts chart (24 h to 2 years), last orders, bestsellers, most viewed, new and top customers, last and top search terms. |
-| 💱 **One currency** | Stores with different base currencies are converted at the rate of the order day (European Central Bank history, Magento rates or your own list); each user picks the currency to read. |
-| 🧭 **What needs attention** | Targets by month with a monthly view and forecast and a year view month by month, automatic insights (stuck orders, searches with no result, stock running out, products taking off, abandoned carts), order flow by status, paid orders not shipped. |
+| 📊 **Everything the old dashboard had** | Lifetime sales, average order, revenue, tax, shipping and quantity, the orders / amounts chart (24 h to 2 years), last orders, bestsellers, most viewed, new and top customers, last and top search terms — plus top categories and products without sales in 90 days; product names open the product on the shop, a pencil opens it in the admin. |
+| 💱 **One currency** | Stores with different base currencies are converted at the rate of the order day (European Central Bank history, Magento rates or your own list); each user picks the currency to read. An Exchange rates tab shows the rate in use, its day and source, the change in 30 days and a trend line. |
+| 🧭 **What needs attention** | Targets by month with a monthly view and forecast, a year view month by month and each store drawn like the monthly view, automatic insights (stuck orders, searches with no result, stock running out, products taking off, abandoned carts), order flow by status, paid orders not shipped. |
 | 🗺️ **Where and when** | Sales map (zoom and drag), buying hours by weekday, top cities, new vs returning customers, coupons, refunds, payment and shipping methods, customer groups, categories. |
+| ⭐ **Reviews** | Reviews to approve, edited in a pop-up (status, store views, texts, star ratings; approve or delete in one click), and scores per store: average stars, 1–5 spread, approved and waiting; with SMCstylus Reviews also the shop reply, verified buyers, helpful votes and photos. |
 | 📈 **Advanced reports** | Sales by store, categories, new vs returning customers, payments, cart-to-order funnel, retention by month, refunds and delivery times over 6 months, 12 months or 3 years. |
 | 🌐 **Traffic and edge (optional)** | Connect Google Analytics 4 for sources and campaigns with their conversion, pages, products viewed / added to cart / bought, the visit-to-purchase funnel, devices, countries and visitors right now; connect Cloudflare for traffic, the most requested URLs and those answered 404 or 5xx, cache, security events, real-user speed and errors. |
-| ⚡ **Live and health** | Logged-in customers, active carts and orders today, a live feed, plus cron, indexers, cache and error reports at a glance. |
+| ⚡ **Live and health** | Logged-in customers, active carts (open them to see each cart: products, customer or guest, addresses with masked phone, methods, coupon and how far the checkout went) and orders today, a live feed, plus cron, indexers, cache and error reports at a glance. |
 | 🎨 **Made for each user** | Five themes (Aurora, Vision, Mono, Classic, Clear), frame or full screen, animations on or off, a switch per card and the cards in the order you drag them into — saved per admin user. An icon on each card says where its data comes from (Magento, Google Analytics or Cloudflare). Roles decide which cards each user may see. |
 
 **Themes**
@@ -55,9 +56,9 @@ attention today.
 
 **More cards**
 
-<a href="media/readme/cards.png"><img src="media/readme/cards.png" alt="The Money, Catalog, Audience and To do cards with their tabs" width="900"></a>
+<a href="media/readme/cards.png"><img src="media/readme/cards.png" alt="Four cards with demo data: Money on its Exchange rates tab (rate per 1 EUR, day, source, 30-day change and trend), Reviews on Scores per store (average stars, 1 to 5 spread, approved, pending, shop replies, photos, verified buyers), Audience and To do" width="900"></a>
 
-<sub>Money, Catalog, Audience and To do, each with its own tabs.</sub>
+<sub>Money on Exchange rates, Reviews on Scores per store, Audience and To do, each with its own tabs (demo data).</sub>
 
 **Targets, month by month**
 
@@ -65,15 +66,31 @@ attention today.
 
 <sub>Annual tab: target, sales and percentage for every month; the running month shows its forecast (demo data).</sub>
 
-<a href="media/readme/target-stores.png"><img src="media/readme/target-stores.png" alt="The Target card on its By store tab: buttons for all stores and the store views chosen in the configuration, with France picked and its month and year against their targets (demo data)" width="313"></a>
+<a href="media/readme/target-stores.png"><img src="media/readme/target-stores.png" alt="The Target card on its By store tab: buttons for all stores, FR, DE and RO, with France picked and drawn like the Monthly tab — a ring at 39%, the month's sales against its target and the forecast — and the year below (demo data)" width="313"></a>
 
-<sub>By store tab: the whole shop or one store view against its own targets; the configuration chooses which ones are offered (demo data).</sub>
+<sub>By store tab: the whole shop or one store view, drawn like the Monthly tab, with its year below; the configuration chooses which ones are offered (demo data).</sub>
 
 **Lists with a chart**
 
 <a href="media/readme/lists.png"><img src="media/readme/lists.png" alt="The lists card on Last orders: ten orders with customer, items, status and total, and a column chart of the order totals at the bottom (demo data)" width="748"></a>
 
-<sub>Last orders, bestsellers, most viewed, customers and search terms each end with a chart of their values (demo data).</sub>
+<sub>Last orders, bestsellers, most viewed, top categories, products without sales, customers and search terms each end with a chart of their values (demo data).</sub>
+
+<a href="media/readme/lists-tabs.png"><img src="media/readme/lists-tabs.png" alt="The lists card on No sales in 90 days: products with their stock, last sale and days since, a pencil on each row to open the product in the admin, and a column chart of the days without a sale (demo data)" width="748"></a>
+
+<sub>Top categories and No sales in 90 days are tabs of the lists card; a product name opens it on the shop, the pencil opens it in the admin (demo data).</sub>
+
+**Active carts**
+
+<a href="media/readme/active-carts.png"><img src="media/readme/active-carts.png" alt="The Active carts pop-up: on the left three carts with customer or guest, store, items and value; on the right the chosen customer's cart with checkout progress, account, addresses with the phone masked, shipping method, coupon, products and totals (demo data)" width="900"></a>
+
+<sub>Click Active carts on the Now card: every cart of the chosen stores, and for each one the products, the customer or guest and how far the checkout went (demo data).</sub>
+
+**Reviews**
+
+<a href="media/readme/review-popup.png"><img src="media/readme/review-popup.png" alt="The review pop-up: product, status, store views, nickname, summary, text and star ratings, plus the SMCstylus Reviews fields — verified buyer, helpful votes, shop reply with notify the author, and photos with delete — and the Delete, Approve and Save buttons (demo data)" width="600"></a>
+
+<sub>A review to approve opens in a pop-up: edit, approve or delete it; with SMCstylus Reviews also the shop reply, verified mark, helpful votes and photos (demo data).</sub>
 
 ## Requirements
 
@@ -160,6 +177,7 @@ and `customer_entity.created_at`, and the settings under `smc_dashboard/*`.
 
 - **Dashboard** (the admin start page) and **SMCstylus Tools → Dashboard** — Open Dashboard, Configuration, Help, About
 - **Stores → Configuration → SMCstylus → Dashboard**
+- **System → Permissions → User Roles → SMCstylus Modules → Dashboard** — one permission per card, plus Active carts under Live activity; the review pop-up also needs Magento's **Marketing → All Reviews**
 - CLI: `bin/magento smcdashboard:rebuild [--from=Y-m-d] [--to=Y-m-d] [--resume] [--rates]`
 - Log: `var/log/smcstylus_dashboard.log`
 

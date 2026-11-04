@@ -30,10 +30,12 @@
                             <resource id="SMCstylus_Dashboard::card_search" title="Search terms" sortOrder="110"/>
                             <resource id="SMCstylus_Dashboard::card_stock" title="Critical stock" sortOrder="120"/>
                             <resource id="SMCstylus_Dashboard::card_hours" title="Buying hours" sortOrder="130"/>
-                            <resource id="SMCstylus_Dashboard::card_live" title="Live activity" sortOrder="140"/>
+                            <resource id="SMCstylus_Dashboard::card_live" title="Live activity" sortOrder="140">
+                                <resource id="SMCstylus_Dashboard::active_carts" title="Active carts (who, what, checkout progress)" sortOrder="10"/>
+                            </resource>
                             <resource id="SMCstylus_Dashboard::card_health" title="Store health" sortOrder="150"/>
                             <resource id="SMCstylus_Dashboard::card_money" title="Coupons, refunds, payments, shipping, groups" sortOrder="160"/>
-                            <resource id="SMCstylus_Dashboard::card_catalog" title="Categories, unsold products, pending reviews" sortOrder="170"/>
+                            <resource id="SMCstylus_Dashboard::card_reviews" title="Reviews (to approve, scores per store)" sortOrder="170"/>
                             <resource id="SMCstylus_Dashboard::card_audience" title="New vs returning, newsletter, cities" sortOrder="180"/>
                             <resource id="SMCstylus_Dashboard::card_todo" title="To do (unshipped orders, open returns)" sortOrder="190"/>
                             <resource id="SMCstylus_Dashboard::card_traffic" title="Traffic (Google Analytics)" sortOrder="192"/>

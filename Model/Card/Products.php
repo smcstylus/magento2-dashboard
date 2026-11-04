@@ -1,6 +1,6 @@
 <?php
 /**
- * SMCstylus_Dashboard – Bestsellers and most viewed products.
+ * SMCstylus_Dashboard – Product lists of the details card: bestsellers, most viewed, top categories and products without sales.
  *
  * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
  * @copyright Copyright (c) 2026 Mihai Calin Simion
@@ -13,6 +13,7 @@ namespace SMCstylus\Dashboard\Model\Card;
 
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\ResourceConnection;
+use SMCstylus\Dashboard\Model\ProductLinks;
 use SMCstylus\Dashboard\Model\Query\Filter;
 use SMCstylus\Dashboard\Model\Query\PeriodResolver;
 use SMCstylus\Dashboard\Model\Rate\Converter;
@@ -23,17 +24,31 @@ class Products extends AbstractMoneyCard
 
     /** @var ScopeConfigInterface */
     private ScopeConfigInterface $scopeConfig;
+    /** @var Catalog */
+    private Catalog $catalog;
+    /** @var ProductLinks */
+    private ProductLinks $links;
 
     /**
      * @param ResourceConnection $resource
      * @param PeriodResolver $periods
      * @param Converter $converter
      * @param ScopeConfigInterface $scopeConfig
+     * @param Catalog $catalog
+     * @param ProductLinks $links
      */
-    public function __construct(ResourceConnection $resource, PeriodResolver $periods, Converter $converter, ScopeConfigInterface $scopeConfig)
-    {
+    public function __construct(
+        ResourceConnection $resource,
+        PeriodResolver $periods,
+        Converter $converter,
+        ScopeConfigInterface $scopeConfig,
+        Catalog $catalog,
+        ProductLinks $links
+    ) {
         parent::__construct($resource, $periods, $converter);
         $this->scopeConfig = $scopeConfig;
+        $this->catalog = $catalog;
+        $this->links = $links;
     }
 
     public function code(): string
@@ -43,8 +58,24 @@ class Products extends AbstractMoneyCard
 
     public function data(Filter $filter, array $params): array
     {
-        $tab = $this->tab($params, ['bestsellers', 'viewed']);
-        return ['currency' => $filter->currency, 'tab' => $tab] + ($tab === 'viewed' ? $this->viewed($filter) : $this->bestsellers($filter));
+        $tab = $this->tab($params, ['bestsellers', 'viewed', 'categories', 'no_sales']);
+        $body = match ($tab) {
+            'viewed' => $this->viewed($filter),
+            // 1.8.0: the two tabs of the former Catalog card
+            'categories', 'no_sales' => $this->catalog->data($filter, ['tab' => $tab]),
+            default => $this->bestsellers($filter),
+        };
+        $body = ['currency' => $filter->currency, 'tab' => $tab] + $body;
+        foreach (['rows', 'items'] as $list) {
+            if (isset($body[$list][0]['product_id'])) {
+                $links = $this->links->get(array_column($body[$list], 'product_id'), $filter->storeIds);
+                foreach ($body[$list] as &$row) {
+                    $row += $links[$row['product_id']] ?? ['url' => null, 'admin_url' => null];
+                }
+                unset($row);
+            }
+        }
+        return $body;
     }
 
     /**

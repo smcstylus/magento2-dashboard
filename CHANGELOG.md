@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.8.0] - 2026-11-04
+
+### Added
+- Now card: the Active carts number opens the carts in a pop-up: on the left the carts with products of the chosen stores (last 30 minutes like the number, or 24 hours, 7 or 30 days), newest first, with a search by name or e-mail and more on demand; on the right the chosen cart with its products, totals, customer account or guest, addresses (phone shown by its last three digits), shipping and payment methods, coupon and how far the checkout went. Own permission, Active carts, under the Live activity card.
+- Reviews card: To approve lists the reviews waiting; a click opens a pop-up to change status, store views, nickname, summary, text and star ratings, approve or delete; an icon at the end opens the Magento review page. With SMCstylus Reviews installed the pop-up also edits the shop reply (with “notify the author”) and shows the verified mark, helpful votes and photos, which can be deleted. Scores per store: average stars, 1 to 5 spread, approved and waiting reviews and the last review date per store view, plus the shares with a shop reply, photos and verified buyers when SMCstylus Reviews is installed.
+- Money card: Exchange rates tab — the rate per 1 EUR the dashboard uses for each store currency, its day and source (a manual rate is marked), the change in 30 days and a line of those days.
+- Product lists (bestsellers, most viewed, no sales): the name opens the product on the shop (the chosen store view, else the default store view of the product's website); a pencil on the right opens it in the admin.
+- No sales in 90 days: the last sale of each product and the days since, with a chart of those days.
+
+### Changed
+- Target card, By store: the chosen store is drawn like the Monthly tab (ring, target, sales, days left and forecast), with its year below.
+- Top categories and No sales in 90 days are tabs of the lists card, after Most viewed, each with a chart under the list.
+- The Now card's refresh icon sits in the middle of its button in every theme.
+- A long row of tabs scrolls to keep the chosen tab in view.
+
+### Removed
+- The Catalog card. Its tabs moved (see above); roles that had it get the Reviews card and the lists card, roles with the Live card get Active carts (data patch). A saved card order, hidden list or tab that named it is cleaned when read.
+
 ## [1.7.0] - 2026-11-02
 
 ### Added

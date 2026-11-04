@@ -36,7 +36,7 @@
                 <item name="live" xsi:type="object">SMCstylus\Dashboard\Model\Card\Live\Proxy</item>
                 <item name="health" xsi:type="object">SMCstylus\Dashboard\Model\Card\Health\Proxy</item>
                 <item name="money" xsi:type="object">SMCstylus\Dashboard\Model\Card\Money\Proxy</item>
-                <item name="catalog" xsi:type="object">SMCstylus\Dashboard\Model\Card\Catalog\Proxy</item>
+                <item name="reviews" xsi:type="object">SMCstylus\Dashboard\Model\Card\Reviews\Proxy</item>
                 <item name="audience" xsi:type="object">SMCstylus\Dashboard\Model\Card\Audience\Proxy</item>
                 <item name="todo" xsi:type="object">SMCstylus\Dashboard\Model\Card\Todo\Proxy</item>
                 <item name="traffic" xsi:type="object">SMCstylus\Dashboard\Model\Card\Traffic\Proxy</item>

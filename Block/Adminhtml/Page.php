@@ -177,6 +177,11 @@ class Page extends Template
                 'dots' => $this->getViewFileUrl('SMCstylus_Dashboard::js/world-dots.json'),
                 // folder of the flag SVGs, one file per lower-case ISO code
                 'flags' => preg_replace('#[^/]+$#', '', $this->getViewFileUrl('SMCstylus_Dashboard::flags/fr.svg')),
+                // 1.8.0 pop-ups, only for the users allowed to use them
+                'carts' => $this->_authorization->isAllowed('SMCstylus_Dashboard::active_carts') && $this->_authorization->isAllowed('SMCstylus_Dashboard::card_live')
+                    ? $this->getUrl('smcdashboard/carts/index') : null,
+                'review_load' => $this->canEditReviews() ? $this->getUrl('smcdashboard/review/load') : null,
+                'review_save' => $this->canEditReviews() ? $this->getUrl('smcdashboard/review/save') : null,
             ],
             'formKey' => $this->formKey->getFormKey(),
             'prefs' => $prefs,
@@ -194,6 +199,14 @@ class Page extends Template
             'user' => (string)$user->getFirstName(),
             'strings' => $this->strings(),
         ]);
+    }
+
+    /**
+     * Magento's review editing permission and the Reviews card.
+     */
+    private function canEditReviews(): bool
+    {
+        return $this->_authorization->isAllowed('Magento_Review::reviews_all') && $this->_authorization->isAllowed('SMCstylus_Dashboard::card_reviews');
     }
 
     /**
@@ -320,7 +333,7 @@ class Page extends Template
             'first_order' => 'First order', 'month_n' => 'month +%1',
             'retention_note' => 'Share of the customers of a month who ordered again in the following months.',
             'refusal' => 'Canceled before payment: %1 orders (%2)',
-            'c_money' => 'Money', 'c_catalog' => 'Catalog', 'c_audience' => 'Audience', 'c_todo' => 'To do',
+            'c_money' => 'Money', 'c_reviews' => 'Reviews', 'c_audience' => 'Audience', 'c_todo' => 'To do',
             'tb_coupons' => 'Coupons', 'tb_refunds' => 'Refunds and cancellations', 'tb_payments' => 'Payment methods',
             'tb_shipping' => 'Shipping methods', 'tb_groups' => 'Customer groups', 'tb_categories' => 'Top categories',
             'tb_no_sales' => 'No sales in 90 days', 'tb_reviews' => 'Reviews to approve', 'tb_returning' => 'New vs returning',
@@ -339,6 +352,30 @@ class Page extends Template
             'empty_period' => 'No orders in this period. The last order was placed %1.',
             'show_period' => 'Show %1',
             'recalc_busy' => 'Recalculation already running', 'unknown_currency' => 'unknown currency',
+            // 1.8.0: active carts
+            'open_carts' => 'Show the active carts', 'w_30m' => '30 min', 'search_carts' => 'Search by name or e-mail', 'carts_n' => '%1 carts',
+            'load_more' => 'Load more', 'no_carts' => 'No active carts in this time window.', 'pick_cart' => 'Pick a cart to see it here.', 'back' => 'Back',
+            'updated_lbl' => 'Updated', 'checkout_progress' => 'Checkout progress', 'pg_cart' => 'Cart', 'pg_email' => 'E-mail', 'pg_address' => 'Address',
+            'pg_payment' => 'Payment', 'account' => 'Customer account', 'email' => 'E-mail', 'guest_no_email' => 'Guest, no e-mail entered yet',
+            'ship_to' => 'Shipping address', 'bill_to' => 'Billing address', 'shipping_method' => 'Shipping method', 'payment_method' => 'Payment method',
+            'subtotal' => 'Subtotal', 'grand_total' => 'Grand total', 'row_total' => 'Row total', 'cart_closed' => 'This cart is no longer active: it was ordered or emptied.',
+            // 1.8.0: reviews
+            'tb_pending' => 'To approve', 'tb_scores' => 'Scores per store', 'reviews_none' => 'No reviews wait for approval.', 'edit_review' => 'Edit the review',
+            'open_in_admin' => 'Open in the admin', 'open_on_site' => 'Open on the shop', 'visible_in' => 'Visible in', 'nickname' => 'Nickname',
+            'summary' => 'Summary', 'review_text' => 'Review', 'ratings' => 'Ratings', 'stars_n' => '%1 of 5 stars', 'save' => 'Save', 'approve' => 'Approve',
+            'delete' => 'Delete', 'confirm_delete' => 'Delete this review? This cannot be undone.', 'saved' => 'Saved.', 'deleted' => 'The review was deleted.',
+            'shop_reply' => 'Shop reply', 'notify_author' => 'Notify the author by e-mail', 'notify_to' => 'Sent to %1 when you save.',
+            'notify_no_account' => 'The author has no customer account, so there is no e-mail address.',
+            'notify_off' => 'E-mails to the authors are switched off in the SMCstylus Reviews settings.', 'verified_buyer' => 'Verified buyer',
+            'helpful' => 'Helpful', 'photos' => 'Photos', 'answered' => 'Answered %1 by %2', 'emailed' => 'Author e-mailed %1', 'posted' => 'Posted %1',
+            'avg_stars' => 'Average', 'approved' => 'Approved', 'pending' => 'Pending', 'last_review' => 'Last review', 'with_reply' => 'With shop reply',
+            'with_photos' => 'With photos', 'verified' => 'Verified', 'stars' => 'Stars', 'all' => 'All',
+            // 1.8.0: product lists and exchange rates
+            'last_sale' => 'Last sale', 'never_sold' => 'never sold', 'days_no_sale' => 'Days without a sale', 'edit_in_admin' => 'Edit in the admin',
+            'tb_rates' => 'Exchange rates', 'rates_note' => 'Rates per 1 %1 used to convert the amounts, with their day and source.', 'rate' => 'Rate',
+            'change_n_days' => 'Change in %1 days', 'trend_n_days' => 'Last %1 days', 'manual' => 'manual', 'no_rate' => 'no rate',
+            'rate_source_cfg' => 'Rate source in the settings: %1', 'rs_ecb' => 'European Central Bank', 'rs_magento' => 'Magento currency rates', 'rs_manual' => 'Manual rates',
+            'rates_eur_stores' => 'Stores already in %1: %2', 'manual_note' => 'A manual rate changes only when someone edits it in the settings.',
         ];
         return array_map(static fn(string $text) => (string)__($text), $s);
     }

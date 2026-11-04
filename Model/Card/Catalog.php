@@ -1,6 +1,7 @@
 <?php
 /**
- * SMCstylus_Dashboard – Catalog details: sales by category, products without sales and pending reviews.
+ * SMCstylus_Dashboard – Catalog queries: sales by category and products without sales. Since 1.8.0 not a card of its own: the
+ * lists card (Products) shows them as its Top categories and No sales tabs, Advanced reports uses the category values.
  *
  * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
  * @copyright Copyright (c) 2026 Mihai Calin Simion
@@ -49,12 +50,8 @@ class Catalog extends AbstractMoneyCard
 
     public function data(Filter $filter, array $params): array
     {
-        $tab = $this->tab($params, ['categories', 'no_sales', 'reviews']);
-        return ['tab' => $tab] + match ($tab) {
-            'no_sales' => $this->noSales($filter),
-            'reviews' => $this->reviews($filter),
-            default => $this->categories($filter),
-        };
+        $tab = $this->tab($params, ['categories', 'no_sales']);
+        return ['tab' => $tab] + ($tab === 'no_sales' ? $this->noSales($filter) : $this->categories($filter));
     }
 
     /**
@@ -183,43 +180,21 @@ class Catalog extends AbstractMoneyCard
         usort($rows, static fn(array $a, array $b) => [$b['qty'], $a['product_id']] <=> [$a['qty'], $b['product_id']]);
         $top = array_slice($rows, 0, self::LIMIT);
         $names = $this->stock->names(array_column($top, 'product_id'));
+        // last sale up to today (any non-canceled order) of the products shown; never sold = days since the product was created
+        $lastSold = $top ? $db->fetchPairs(
+            'SELECT i.product_id, MAX(o.created_at) FROM ' . $this->table('sales_order_item') . ' i JOIN ' . $this->table('sales_order')
+            . " o ON o.entity_id = i.order_id WHERE o.state <> 'canceled' AND o.created_at < ? AND i.product_id IN (" . implode(',', array_column($top, 'product_id')) . ')
+             GROUP BY i.product_id',
+            [$to]
+        ) : [];
         $items = [];
         foreach ($top as $r) {
+            $last = isset($lastSold[$r['product_id']]) ? $this->isoUtc((string)$lastSold[$r['product_id']]) : null;
             $items[] = ['product_id' => $r['product_id'], 'sku' => $r['sku'], 'name' => (string)($names[$r['product_id']] ?? ''), 'qty' => $r['qty'],
-                'created_at' => $r['created_at'], 'url' => $this->url->getUrl('catalog/product/edit', ['id' => $r['product_id']])];
+                'created_at' => $r['created_at'], 'last_sold_at' => $last,
+                'days' => max(0, (int)floor(($filter->now->getTimestamp() - (int)strtotime($last ?? $r['created_at'])) / 86400)),
+                'admin_url' => $this->url->getUrl('catalog/product/edit', ['id' => $r['product_id']])];
         }
         return ['scope' => 'global', 'days' => self::NO_SALES_DAYS, 'count' => count($rows), 'items' => $items];
-    }
-
-    /**
-     * Reviews waiting for moderation (status 2), newest first; not period-bound.
-     *
-     * @return array<string, mixed>
-     */
-    private function reviews(Filter $filter): array
-    {
-        $db = $this->resource->getConnection();
-        $where = 'r.status_id = 2'
-            . ($filter->storeIds ? ' AND EXISTS (SELECT 1 FROM ' . $this->table('review_store') . ' rs WHERE rs.review_id = r.review_id'
-                . $this->storeSql($filter, 'rs.store_id') . ')' : '');
-        $count = (int)$db->fetchOne('SELECT COUNT(*) FROM ' . $this->table('review') . " r WHERE $where");
-        $rows = $db->fetchAll(
-            'SELECT r.review_id, r.entity_pk_value product_id, r.created_at, d.title, d.nickname FROM ' . $this->table('review') . ' r
-             JOIN ' . $this->table('review_detail') . " d ON d.review_id = r.review_id WHERE $where
-             ORDER BY r.created_at DESC, r.review_id DESC LIMIT " . self::LIMIT
-        );
-        $names = $this->stock->names(array_map('intval', array_column($rows, 'product_id')));
-        $items = [];
-        foreach ($rows as $r) {
-            $nick = preg_split('/\s+/', trim((string)$r['nickname']))[0] ?? '';
-            // a nickname typed as an email must not leak the address
-            if (str_contains($nick, '@')) {
-                $nick = explode('@', $nick)[0] !== '' ? explode('@', $nick)[0] : '—';
-            }
-            $items[] = ['review_id' => (int)$r['review_id'], 'product' => (string)($names[(int)$r['product_id']] ?? ''), 'title' => (string)$r['title'],
-                'nickname' => $nick, 'created_at' => $this->isoUtc((string)$r['created_at']),
-                'url' => $this->url->getUrl('review/product/edit', ['id' => (int)$r['review_id']])];
-        }
-        return ['count' => $count, 'items' => $items];
     }
 }

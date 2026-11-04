@@ -1,6 +1,6 @@
 <?php
 /**
- * SMCstylus_Dashboard – Money details: coupons, refunds, payment methods, shipping methods and customer groups.
+ * SMCstylus_Dashboard – Money details: coupons, refunds, payment methods, shipping methods, customer groups and exchange rates.
  *
  * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
  * @copyright Copyright (c) 2026 Mihai Calin Simion
@@ -13,27 +13,52 @@ namespace SMCstylus\Dashboard\Model\Card;
 
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\ResourceConnection;
+use SMCstylus\Dashboard\Model\Config;
 use SMCstylus\Dashboard\Model\Query\Filter;
 use SMCstylus\Dashboard\Model\Query\PeriodResolver;
+use SMCstylus\Dashboard\Model\Query\StoreScope;
 use SMCstylus\Dashboard\Model\Rate\Converter;
+use SMCstylus\Dashboard\Model\Rate\RateRepository;
 
 class Money extends AbstractMoneyCard
 {
     private const LIMIT = 10;
 
+    /** Days back for the change and the trend line of the Exchange rates tab. */
+    private const RATE_DAYS = 30;
+
     /** @var ScopeConfigInterface */
     private ScopeConfigInterface $scopeConfig;
+    /** @var StoreScope */
+    private StoreScope $scope;
+    /** @var Config */
+    private Config $config;
+    /** @var RateRepository */
+    private RateRepository $rates;
 
     /**
      * @param ResourceConnection $resource
      * @param PeriodResolver $periods
      * @param Converter $converter
      * @param ScopeConfigInterface $scopeConfig
+     * @param StoreScope $scope
+     * @param Config $config
+     * @param RateRepository $rates
      */
-    public function __construct(ResourceConnection $resource, PeriodResolver $periods, Converter $converter, ScopeConfigInterface $scopeConfig)
-    {
+    public function __construct(
+        ResourceConnection $resource,
+        PeriodResolver $periods,
+        Converter $converter,
+        ScopeConfigInterface $scopeConfig,
+        StoreScope $scope,
+        Config $config,
+        RateRepository $rates
+    ) {
         parent::__construct($resource, $periods, $converter);
         $this->scopeConfig = $scopeConfig;
+        $this->scope = $scope;
+        $this->config = $config;
+        $this->rates = $rates;
     }
 
     public function code(): string
@@ -43,9 +68,10 @@ class Money extends AbstractMoneyCard
 
     public function data(Filter $filter, array $params): array
     {
-        $tab = $this->tab($params, ['coupons', 'refunds', 'payments', 'shipping', 'groups']);
+        $tab = $this->tab($params, ['coupons', 'refunds', 'payments', 'shipping', 'groups', 'rates']);
         $warnings = [];
         $body = match ($tab) {
+            'rates' => $this->exchangeRates($filter),
             'refunds' => $this->refunds($filter, $warnings),
             'payments' => $this->payments($filter, $warnings),
             'shipping' => $this->shipping($filter, $warnings),
@@ -258,5 +284,63 @@ class Money extends AbstractMoneyCard
         }
         usort($rows, static fn(array $a, array $b) => [$b['sales'], $a['group_id']] <=> [$a['sales'], $b['group_id']]);
         return ['rows' => $rows];
+    }
+
+    /**
+     * The currencies of the stores in the filter (and the display currency) against EUR, the base of the rates table: the rate
+     * the dashboard uses today with its day and source, the change against RATE_DAYS ago and the stored days in between.
+     * Not period-bound.
+     *
+     * @return array<string, mixed>
+     */
+    private function exchangeRates(Filter $filter): array
+    {
+        $db = $this->resource->getConnection();
+        $table = $this->table('smcstylus_dashboard_rate');
+        $stores = $this->scope->stores();
+        if ($filter->storeIds) {
+            $stores = array_filter($stores, static fn(array $s) => in_array($s['id'], $filter->storeIds, true));
+        }
+        $codes = array_values(array_unique(array_filter(array_merge(array_column($stores, 'currency'), [$filter->currency]))));
+        sort($codes);
+        $today = $filter->now->format('Y-m-d');
+        $before = $filter->now->modify('-' . self::RATE_DAYS . ' days')->format('Y-m-d');
+        $at = static fn(string $code, string $day) => $db->fetchRow(
+            "SELECT day, rate, source FROM $table WHERE base = 'EUR' AND quote = ? AND day <= ? AND rate > 0 ORDER BY day DESC LIMIT 1",
+            [$code, $day]
+        ) ?: null;
+        $rows = [];
+        foreach ($codes as $code) {
+            if ($code === 'EUR') {
+                continue;
+            }
+            $now = $at($code, $today);
+            $then = $at($code, $before);
+            $series = $db->fetchPairs(
+                "SELECT day, rate FROM $table WHERE base = 'EUR' AND quote = ? AND day > ? AND day <= ? AND rate > 0 ORDER BY day",
+                [$code, $before, $today]
+            );
+            // a pair stored only the other way round or through another base: the rate the converter uses, without day or source
+            $rate = $now ? (float)$now['rate'] : $this->rates->rate('EUR', $code, $today);
+            $rows[] = [
+                'currency' => $code,
+                'stores' => array_values(array_column(array_filter($stores, static fn(array $s) => $s['currency'] === $code), 'code')),
+                'rate' => $rate,
+                'day' => $now['day'] ?? null,
+                'source' => $now['source'] ?? null,
+                'manual' => ($now['source'] ?? '') === 'manual',
+                'rate_before' => $then ? (float)$then['rate'] : null,
+                'day_before' => $then['day'] ?? null,
+                'change_pct' => $then && $rate ? ($rate / (float)$then['rate'] - 1) * 100 : null,
+                'series' => array_map(static fn($d, $r) => ['day' => (string)$d, 'rate' => (float)$r], array_keys($series), $series),
+            ];
+        }
+        return [
+            'base' => 'EUR',
+            'rate_source' => $this->config->getRateSource(),
+            'days' => self::RATE_DAYS,
+            'eur_stores' => array_values(array_column(array_filter($stores, static fn(array $s) => $s['currency'] === 'EUR'), 'code')),
+            'rows' => $rows,
+        ];
     }
 }

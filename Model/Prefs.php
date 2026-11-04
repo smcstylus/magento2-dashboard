@@ -127,14 +127,17 @@ class Prefs
         foreach ((array)($in['tabs'] ?? []) as $card => $tab) {
             // "details" is the tab strip of the detail cards (a tab key, not a card code); its value is "card:tab"
             $pattern = $card === 'details' ? '/^[a-z0-9_]{1,32}(:[a-z0-9_]{0,32})?$/' : '/^[a-z0-9_]{1,32}$/';
-            if (($card === 'details' || in_array($card, Codes::ALL, true)) && is_string($tab) && preg_match($pattern, $tab)) {
+            if (($card === 'details' || in_array($card, Codes::ALL, true)) && is_string($tab) && preg_match($pattern, $tab)
+                && ($card !== 'details' || in_array(explode(':', $tab)[0], Codes::ALL, true))) {
                 $tabs[$card] = $tab;
             }
         }
-        // the order the user arranged the cards in; codes only, each once (unknown or new cards keep their default place)
+        // the order the user arranged the cards in; known codes only (the "details" tile included), each once; cards it does not
+        // name keep their default place, a removed card (catalog, 1.8.0) is dropped
         $order = [];
+        $tiles = array_merge(Codes::ALL, ['details']);
         foreach ((array)($in['order'] ?? []) as $code) {
-            if (is_string($code) && preg_match('/^[a-z0-9_]{1,32}$/', $code) && !in_array($code, $order, true) && count($order) < 64) {
+            if (is_string($code) && in_array($code, $tiles, true) && !in_array($code, $order, true)) {
                 $order[] = $code;
             }
         }

@@ -71,17 +71,22 @@ class Target extends AbstractCard
     }
 
     /**
+     * The month so far against its target: the dashboard's store filter and website target, or, with $storeId, one store view
+     * of the By store tab (0 = the whole shop with the default-scope target).
+     *
      * @return array<string, mixed>
      */
-    private function monthly(Filter $filter, ?int $websiteId): array
+    public function monthly(Filter $filter, ?int $websiteId, ?int $storeId = null): array
     {
         $now = $filter->now;
-        $monthly = $this->config->getMonthlyTarget($websiteId, $now->format('Y-m'));
+        $monthly = $storeId === null
+            ? $this->config->getMonthlyTarget($websiteId, $now->format('Y-m'))
+            : $this->config->getMonthlyTarget(null, $now->format('Y-m'), $storeId ?: null);
         if ($monthly === null) {
             return ['empty' => 'no_target'];
         }
         $today = $now->format('Y-m-d');
-        $sum = $this->sales($filter, $now->format('Y-m-01'), $today);
+        $sum = $this->sales($filter, $now->format('Y-m-01'), $today, $storeId);
         $conv = $this->target($monthly, $today, $filter);
         $target = $conv['warnings'] ? null : $conv['total'];
         $elapsed = (int)$now->format('j');
@@ -210,6 +215,8 @@ class Target extends AbstractCard
                 'month' => ['target' => $mtv, 'sales' => $month['total'], 'pct' => $mtv ? $month['total'] / $mtv * 100 : null,
                     'forecast' => $month['total'] / (int)$now->format('j') * (int)$now->format('t')],
                 'year' => ['target' => $ytv, 'sales' => $ytd['total'], 'pct' => $ytv ? $ytd['total'] / $ytv * 100 : null],
+                // 1.8.0: the store drawn like the Monthly tab
+                'monthly' => $this->monthly($filter, null, $id),
             ];
         }
         return [

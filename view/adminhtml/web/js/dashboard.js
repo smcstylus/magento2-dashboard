@@ -18,6 +18,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
         clear: ['#f4f4f1', '#fff', '#0047d6']
     };
     var DETAIL_TABS = [['orders', '', 't_orders'], ['products', 'bestsellers', 't_bestsellers'], ['products', 'viewed', 't_viewed'],
+        ['products', 'categories', 'tb_categories'], ['products', 'no_sales', 'tb_no_sales'],
         ['customers', 'new', 't_new'], ['customers', 'top', 't_top'], ['search', '', 't_search']];
 
     return function (config, element) {
@@ -51,6 +52,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
         var intF = new Intl.NumberFormat(locale, {maximumFractionDigits: 0});
         var num1F = new Intl.NumberFormat(locale, {maximumFractionDigits: 1});
         var num2F = new Intl.NumberFormat(locale, {maximumFractionDigits: 2});
+        var num4F = new Intl.NumberFormat(locale, {minimumFractionDigits: 4, maximumFractionDigits: 4});
         function ymd(s) { var p = String(s).split(/[- :]/); return new Date(Date.UTC(+p[0], (+p[1] || 1) - 1, +p[2] || 1, +p[3] || 12)); }
         function bucketLabel(key, bucket, long) {
             var d = ymd(key);
@@ -81,6 +83,11 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
             if (!box) { return; }
             var pill = box.querySelector('.smcd-pill,.smcd-ink'), on = box.querySelector('button.on');
             if (pill && on) { pill.style.left = on.offsetLeft + 'px'; pill.style.width = on.offsetWidth + 'px'; }
+            // a long tab strip scrolls sideways: keep the chosen tab in view (1.8.0, Money > Exchange rates)
+            if (on && box.scrollWidth > box.clientWidth) {
+                if (on.offsetLeft + on.offsetWidth > box.scrollLeft + box.clientWidth) { box.scrollLeft = on.offsetLeft + on.offsetWidth - box.clientWidth + 16; }
+                if (on.offsetLeft < box.scrollLeft) { box.scrollLeft = Math.max(0, on.offsetLeft - 16); }
+            }
         }
         function tabs(box, onPick) {
             if (!box) { return; }
@@ -98,6 +105,14 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
             root: root, urls: config.urls, esc: esc, t: t, th: th, money: money, compact: compact,
             int: function (v) { return intF.format(+v || 0); }, num: function (v) { return num2F.format(+v || 0); },
             num1: function (v) { return num1F.format(+v || 0); },
+            num4: function (v) { return num4F.format(+v || 0); },
+            dateTime: function (iso) { var d = new Date(iso); return isFinite(d) ? d.toLocaleString(locale, {dateStyle: 'medium', timeStyle: 'short', timeZone: config.timezone}) : ''; },
+            stores: function () { return state.stores; },
+            get: function (url, params) {
+                return fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + new URLSearchParams(Object.assign({isAjax: 'true'}, params)).toString(),
+                    {credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest'}}).then(function (r) { return r.json(); });
+            },
+            post: function (url, data) { return post(url, data); },
             pct: function (v) { return num1F.format(+v || 0) + '%'; },
             periodShort: function () { return t('p_' + state.period); },
             bucketLabel: bucketLabel, weekday: weekday, ago: ago, statusColor: statusColor,
@@ -131,7 +146,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
                 .then(function (r) { return r.json().then(function (j) { j.status = r.status; return j; }); });
         }
         function post(url, data) {
-            var body = new URLSearchParams(data);
+            var body = data instanceof URLSearchParams ? data : new URLSearchParams(data);
             body.set('form_key', config.formKey);
             body.set('isAjax', 'true');
             return fetch(url, {method: 'POST', credentials: 'same-origin', body: body, headers: {'X-Requested-With': 'XMLHttpRequest'}})
@@ -210,7 +225,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
         }
         function sections() { return root.querySelectorAll('.smcd-bento > [data-card]'); }
         // cards that scan the whole period are slower: their own batch, so the fast cards do not wait for them
-        var SCAN = ['map', 'hours', 'money', 'catalog', 'audience'], generation = {fast: 0, scan: 0};
+        var SCAN = ['map', 'hours', 'money', 'audience'], generation = {fast: 0, scan: 0};
         function failed(sec, code, j) {
             sec.innerHTML = '<h3>' + esc(t('c_' + code)) + '</h3>' + stateHtml(j && j.status === 403 ? t('denied') : t('failed'), !(j && j.status === 403));
             sourceBadge(sec);
