@@ -423,14 +423,106 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
     function evHtml(ev, ctx) {
         var c = EV_COLOR[ev.type] || 'var(--a1)';
         var text = esc(evText(ev, ctx));
-        return '<div class="smcd-ev"><i class="dt" style="background:' + c + ';color:' + c + '"></i><div>' + (ev.url ? '<a href="' + esc(ev.url) + '">' + text + '</a>' : text)
+        // 1.9.0: a review opens the review pop-up when the user may edit reviews
+        var body = ev.url ? '<a href="' + esc(ev.url) + '">' + text + '</a>'
+            : ev.type === 'review' && ctx.urls.review_load && ev.id ? '<button type="button" class="smcd-link" data-review="' + (+ev.id) + '" title="' + esc(ctx.t('edit_review')) + '">' + text + '</button>' : text;
+        return '<div class="smcd-ev" role="listitem" data-key="' + esc(ev.type + '|' + ev.id) + '"><i class="dt" style="background:' + c + ';color:' + c + '"></i><div>' + body
             + '<small>' + esc(ctx.ago(ev.at)) + (ev.params && ev.params.store_code ? ' · ' + esc(ev.params.store_code) : '') + '</small></div></div>';
     }
 
-    // the events on screen (newest first, last 8): a re-render (theme, resize) draws them again, not the stale first answer
-    var liveEvents = [], liveBar = '', liveFor = null;
+    // ---------- Now card list (1.9.0): every event of the last 24 h, paged, filtered and sorted per user ----------
+    var EV_TYPES = ['order', 'failed_payment', 'customer', 'abandoned_cart', 'review'];
+    var POLL_MAX = 20; // the server's MAX_EVENTS for a poll: a full answer may hide more, so the list reloads instead
+    // what is on screen: a re-render (theme, resize) draws it again, not the stale first answer
+    var L = {of: null, events: [], more: false, totals: {}, fresh: 0, bar: '', busy: false};
 
-    /** First call renders everything; later polls only prepend new events and refresh the counters. */
+    function liveCap(ctx) { return +ctx.pref('live_max') || 1000; }
+    function liveType(ctx) { return ctx.pref('live_type') || 'all'; }
+    function liveTotal(ctx) {
+        var ty = liveType(ctx);
+        return ty === 'all' ? EV_TYPES.reduce(function (a, k) { return a + (L.totals[k] || 0); }, 0) : (L.totals[ty] || 0);
+    }
+
+    function chipsHtml(ctx) {
+        var cur = liveType(ctx);
+        return [['all', ctx.t('all'), EV_TYPES.reduce(function (a, k) { return a + (L.totals[k] || 0); }, 0)]].concat(EV_TYPES.map(function (k) {
+            return [k, ctx.t('lf_' + k), L.totals[k] || 0];
+        })).map(function (c) {
+            var on = c[0] === cur, zero = !c[2] && !on;
+            return '<button type="button" class="smcd-lchip' + (on ? ' on' : '') + '" data-ltype="' + c[0] + '" aria-pressed="' + on + '"' + (zero ? ' disabled' : '')
+                + ' style="--c:' + (EV_COLOR[c[0]] || 'var(--a1)') + '">' + esc(c[1]) + ' <b class="num">' + esc(ctx.int(c[2])) + '</b></button>';
+        }).join('');
+    }
+
+    function footHtml(ctx) {
+        var n = L.events.length, total = Math.min(liveTotal(ctx), liveCap(ctx));
+        return (L.fresh ? '<button type="button" class="smcd-lnew" data-role="lnew">' + esc(ctx.t('n_new', ctx.int(L.fresh))) + '</button>' : '')
+            + (n ? '<small>' + esc(ctx.t('n_of_m', ctx.int(n), ctx.int(Math.max(n, total)))) + '</small>' : '')
+            + (L.more && n < liveCap(ctx) ? '<button type="button" class="smcd-btn smcd-lmore" data-role="lmore">' + esc(ctx.t('load_more')) + '</button>' : '');
+    }
+
+    /** The list shows min(visible rows, maximum) rows, then scrolls; fewer events, no empty space. */
+    function liveHeight(sec, ctx) {
+        var feed = sec.querySelector('[data-role=feed]'), n = Math.min(+ctx.pref('live_rows') || 8, liveCap(ctx));
+        if (!feed) { return; }
+        feed.style.maxHeight = feed.children.length > n ? feed.children[n].offsetTop + 'px' : '';
+    }
+
+    /** Chips, footer, empty note and height after the list changed. */
+    function livePaint(sec, ctx) {
+        sec.querySelector('[data-role=lchips]').innerHTML = chipsHtml(ctx);
+        sec.querySelector('[data-role=lfoot]').innerHTML = footHtml(ctx);
+        sec.querySelector('[data-role=empty]').hidden = L.events.length > 0;
+        liveHeight(sec, ctx);
+    }
+
+    function liveMore(sec, ctx) {
+        var last = L.events[L.events.length - 1];
+        if (L.busy || !last) { return; }
+        L.busy = true;
+        var btn = sec.querySelector('[data-role=lmore]');
+        if (btn) { btn.disabled = true; }
+        ctx.liveFeed({before: last.key, loaded: L.events.length}).then(function (j) {
+            L.busy = false;
+            if (!j.ok) { livePaint(sec, ctx); return; }
+            var have = {};
+            L.events.forEach(function (e) { have[e.type + '|' + e.id] = 1; });
+            var add = (j.data.events || []).filter(function (e) { return !have[e.type + '|' + e.id]; });
+            L.events = L.events.concat(add);
+            L.more = !!j.data.has_more;
+            L.totals = j.data.totals || L.totals;
+            sec.querySelector('[data-role=feed]').insertAdjacentHTML('beforeend', add.map(function (ev) { return evHtml(ev, ctx); }).join(''));
+            livePaint(sec, ctx);
+            (sec.querySelector('[data-role=lmore]') || sec.querySelector('[data-role=feed]')).focus();
+        }).catch(function () { L.busy = false; livePaint(sec, ctx); });
+    }
+
+    /** New events from a poll: counted, and put on top when the list shows the newest first and they match the filter. */
+    function livePoll(sec, d, ctx) {
+        var have = {}, ty = liveType(ctx), top = [], newest = ctx.pref('live_sort') !== 'oldest';
+        if ((d.events || []).length >= POLL_MAX) { ctx.reload('live'); return; }
+        L.events.forEach(function (e) { have[e.type + '|' + e.id] = 1; });
+        (d.events || []).forEach(function (ev) {
+            if (have[ev.type + '|' + ev.id]) { return; }
+            L.totals[ev.type] = (L.totals[ev.type] || 0) + 1;
+            if (ty !== 'all' && ev.type !== ty) { return; }
+            if (newest) { top.push(ev); } else { L.fresh++; }
+        });
+        if (top.length) {
+            var feed = sec.querySelector('[data-role=feed]'), cap = liveCap(ctx);
+            L.events = top.concat(L.events);
+            feed.insertAdjacentHTML('afterbegin', top.map(function (ev) { return evHtml(ev, ctx); }).join(''));
+            // never more than the maximum: the oldest go, and can be loaded again only if the maximum allows it
+            if (L.events.length > cap) {
+                L.events = L.events.slice(0, cap);
+                L.more = true;
+                while (feed.children.length > cap) { feed.lastElementChild.remove(); }
+            }
+        }
+        livePaint(sec, ctx);
+    }
+
+    /** First call renders everything; later polls only add new events and refresh the counters. */
     R.live = function (sec, d, ctx, poll) {
         var by = (d.countries_now || []).map(function (c) { return c.name + ': ' + ctx.int(c.users); }).join('\n');
         var ga = d.visitors_now !== undefined && d.visitors_now !== null ? '<div' + (by ? ' title="' + esc(by) + '"' : '') + '>' + esc(ctx.t('visitors_now')) + '<b class="num">' + esc(ctx.int(d.visitors_now)) + '</b></div>' : '';
@@ -444,29 +536,53 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
                 : '<div>' + esc(ctx.t('active_carts')) + '<b class="num">' + esc(ctx.int(d.active_carts.count)) + '</b><small>' + esc(ctx.money(d.active_carts.value)) + '</small></div>')
             + '<div>' + esc(ctx.t('orders_today')) + '<b class="num">' + esc(ctx.int(d.orders_today.count)) + '</b><small>' + esc(ctx.money(d.orders_today.sales)) + '</small></div></div>' + gp;
         if (!sec.smcdCarts) {
-            // one listener for the life of the card: the counters are redrawn on every poll
+            // one listener for the life of the card: the counters and the list are redrawn often
             sec.smcdCarts = true;
-            sec.addEventListener('click', function (e) { var b = e.target.closest('[data-role=carts]'); if (b) { popups.carts(ctx, b); } });
+            sec.addEventListener('click', function (e) {
+                var b = e.target.closest('button');
+                if (!b || !sec.contains(b)) { return; }
+                var role = b.getAttribute('data-role');
+                if (role === 'carts') { popups.carts(ctx, b); }
+                if (role === 'lmore') { liveMore(sec, ctx); }
+                if (role === 'lnew') { ctx.reload('live'); }
+                if (b.hasAttribute('data-ltype') && b.getAttribute('data-ltype') !== liveType(ctx)) { ctx.savePref({live_type: b.getAttribute('data-ltype')}); ctx.reload('live'); }
+                if (b.hasAttribute('data-review')) {
+                    var id = b.getAttribute('data-review');
+                    popups.review(ctx, +id, function () {
+                        return sec.querySelector('[data-review="' + id + '"]') || sec.querySelector('[data-role=feed]');
+                    }, function () { ctx.reload('live'); });
+                }
+            });
         }
         if (poll && sec.querySelector('[data-role=feed]')) {
-            liveBar = bar;
-            liveEvents = (d.events || []).concat(liveEvents).slice(0, 8);
+            L.bar = bar;
             sec.querySelector('[data-role=bar]').innerHTML = bar;
-            var feed = sec.querySelector('[data-role=feed]');
-            (d.events || []).slice().reverse().forEach(function (ev) { feed.insertAdjacentHTML('afterbegin', evHtml(ev, ctx)); });
-            while (feed.children.length > 8) { feed.lastElementChild.remove(); }
-            var empty = sec.querySelector('[data-role=empty]');
-            if (empty && feed.children.length) { empty.remove(); }
+            livePoll(sec, d, ctx);
             return;
         }
-        if (liveFor !== d) { liveFor = d; liveEvents = (d.events || []).slice(0, 8); liveBar = bar; }
-        var events = liveEvents;
-        bar = liveBar;
+        // a re-render of the same answer (theme, resize) keeps the list's scroll position and focus
+        var old = sec.querySelector('[data-role=feed]'), keep = L.of === d && old ? {top: old.scrollTop, focus: document.activeElement === old} : null;
+        if (L.of !== d) {
+            L = {of: d, events: (d.events || []).slice(), more: !!d.has_more, totals: Object.assign({}, d.totals || {}), fresh: 0, bar: bar, busy: false};
+        }
+        var sort = ctx.pref('live_sort') === 'oldest' ? 'oldest' : 'newest';
         sec.innerHTML = head(ctx, 'live', '<span class="smcd-hx"><span class="smcd-livedot"><i></i>' + esc(ctx.t('live')) + '</span>'
             + '<button type="button" class="smcd-refresh" data-role="refresh" title="' + esc(ctx.t('refresh')) + '" aria-label="' + esc(ctx.t('refresh')) + '"><i class="ri-refresh-line"></i></button></span>')
-            + '<div data-role="bar">' + bar + '</div><div data-role="feed">' + events.map(function (ev) { return evHtml(ev, ctx); }).join('') + '</div>'
-            + (events.length ? '' : '<p class="smcd-state" data-role="empty">' + esc(ctx.t('no_events')) + '</p>');
-        sec.querySelector('[data-role=refresh]').addEventListener('click', function () { liveFor = null; ctx.reload('live'); });
+            + '<div data-role="bar">' + L.bar + '</div>'
+            + '<div class="smcd-ltools"><div class="smcd-lchips" data-role="lchips" role="group" aria-label="' + esc(ctx.t('ev_types')) + '"></div>'
+            + '<span class="smcd-mtabs" data-role="lsort" role="group" aria-label="' + esc(ctx.t('sort_by')) + '"><i class="smcd-pill"></i>' + ['newest', 'oldest'].map(function (k) {
+                return '<button type="button" data-tab="' + k + '"' + (k === sort ? ' class="on"' : '') + '>' + esc(ctx.t(k + '_first')) + '</button>';
+            }).join('') + '</span></div>'
+            + '<div class="smcd-evlist" data-role="feed" role="list" tabindex="0" aria-label="' + esc(ctx.t('events_24h')) + '">' + L.events.map(function (ev) { return evHtml(ev, ctx); }).join('') + '</div>'
+            + '<p class="smcd-state" data-role="empty">' + esc(ctx.t('no_events')) + '</p><div class="smcd-lfoot" data-role="lfoot"></div>';
+        livePaint(sec, ctx);
+        if (keep) {
+            var feed = sec.querySelector('[data-role=feed]');
+            feed.scrollTop = keep.top;
+            if (keep.focus) { feed.focus({preventScroll: true}); }
+        }
+        ctx.tabs(sec.querySelector('[data-role=lsort]'), function (k) { ctx.savePref({live_sort: k}); ctx.reload('live'); });
+        sec.querySelector('[data-role=refresh]').addEventListener('click', function () { L.of = null; ctx.reload('live'); });
     };
 
     R.health = function (sec, d, ctx) {

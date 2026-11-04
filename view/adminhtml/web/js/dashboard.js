@@ -128,10 +128,16 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
                 if (sec) { sec.classList.add('smcd-busy'); }
                 var tb = String(state.tabs[code] || ''), extra = {tab: tb};
                 if (code === 'reports') { extra = {tab: tb.split(':')[0], range: tb.split(':')[1] || '12m'}; }
+                if (code === 'live') { extra = liveParams(); }
                 loadCard(sec, code, null, extra);
             },
+            /** One page of the Now card's list (1.9.0) with the user's settings plus `extra` (before, loaded). */
+            liveFeed: function (extra) { return getCard('live', Object.assign(liveParams(), extra)); },
             tabs: tabs
         };
+        function liveParams() {
+            return {feed: 1, limit: prefs.live_rows, max: prefs.live_max, type: prefs.live_type, sort: prefs.live_sort};
+        }
         Object.defineProperty(ctx, 'calm', {get: function () { return reduce || !prefs.animations || root.getAttribute('data-calm') === '1'; }});
 
         // ---------- server ----------
@@ -260,7 +266,8 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
                 if (code === 'details') { details(sec); return; }
                 sec.hidden = (prefs.hidden || []).indexOf(code) >= 0;
                 if (sec.hidden) { return; }
-                if (code === 'reports') { ctx.reload('reports'); return; }
+                // reports and the Now card carry their own parameters: their own request
+                if (code === 'reports' || code === 'live') { ctx.reload(code); return; }
                 batches[SCAN.indexOf(code) >= 0 ? 'scan' : 'fast'].push(code);
                 secs[code] = sec;
                 sec.classList.add('smcd-busy');
@@ -360,7 +367,10 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
             var cs = root.querySelector('[data-role=currency]');
             if (cs) { cs.addEventListener('change', function (e) { pickCurrency(e.target.value); }); }
             tabs(root.querySelector('[data-role=currency-seg]'), pickCurrency);
-            root.querySelector('[data-role=customise]').addEventListener('click', function () { root.classList.add('drawer-open'); });
+            root.querySelector('[data-role=customise]').addEventListener('click', function () {
+                root.classList.add('drawer-open');
+                root.querySelectorAll('.smcd-drawer .smcd-mtabs').forEach(placePill);
+            });
             root.querySelector('[data-role=arrange]').addEventListener('click', function () { arrange(!arranging); });
             root.querySelector('[data-role=menu]').addEventListener('click', function () { document.body.classList.toggle('smcd-menu-open'); });
             var rb = root.querySelector('[data-role=rebuild]');
@@ -442,6 +452,11 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
                 + '<h4>' + esc(t('behaviour')) + '</h4>'
                 + '<div class="smcd-opt"><span>' + esc(t('animations')) + '</span>' + sw(prefs.animations, 'data-pref="animations"') + '</div>'
                 + '<div class="smcd-opt"><span>' + esc(t('live_refresh')) + '</span>' + sw(prefs.live, 'data-pref="live"') + '</div>'
+                + (config.cards.indexOf('live') >= 0 ? '<h4>' + esc(t('live_list')) + '</h4>'
+                    + [['live_rows', [8, 15, 20]], ['live_max', [8, 20, 50, 100, 0]]].map(function (o) {
+                        return '<div class="smcd-opt"><span>' + esc(t(o[0])) + '</span><span class="smcd-mtabs" data-role="' + o[0] + '" role="group" aria-label="' + esc(t(o[0])) + '"><i class="smcd-pill"></i>'
+                            + o[1].map(function (v) { return '<button type="button" data-tab="' + v + '"' + (v === prefs[o[0]] ? ' class="on"' : '') + '>' + esc(v ? String(v) : t('all')) + '</button>'; }).join('') + '</span></div>';
+                    }).join('') : '')
                 + '<h4>' + esc(t('cards_shown')) + '</h4><button type="button" class="smcd-btn" data-role="reset-order" style="margin-bottom:8px"><i class="ri-arrow-go-back-line"></i>'
                 + esc(t('reset_order')) + '</button>' + config.cards.map(function (c) {
                     return '<div class="smcd-opt"><span>' + esc(t('c_' + c)) + '</span>' + sw(hidden.indexOf(c) < 0, 'data-card-switch="' + c + '"') + '</div>';
@@ -459,6 +474,9 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
                     rerender();
                     root.querySelectorAll('.smcd-seg,.smcd-mtabs,.smcd-tabs').forEach(placePill);
                 });
+            });
+            ['live_rows', 'live_max'].forEach(function (k) {
+                tabs(box.querySelector('[data-role=' + k + ']'), function (v) { var ch = {}; ch[k] = +v; save(ch); ctx.reload('live'); });
             });
             var lay = box.querySelector('[data-role=layout]');
             root.addEventListener('transitionend', function () { placePill(lay); }, {once: true});
@@ -489,7 +507,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
                     if (code === 'other' && other) { other.hidden = !on; return; }
                     if (['orders', 'products', 'customers', 'search'].indexOf(code) >= 0) { details(root.querySelector('[data-card="details"]')); return; }
                     var sec = root.querySelector('[data-card="' + code + '"]');
-                    if (sec) { sec.hidden = !on; if (on) { loadCard(sec, code); } }
+                    if (sec) { sec.hidden = !on; if (on) { if (code === 'live' || code === 'reports') { ctx.reload(code); } else { loadCard(sec, code); } } }
                     if (code === 'live') { startLive(); }
                 });
             });

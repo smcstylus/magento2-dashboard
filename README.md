@@ -45,7 +45,7 @@ attention today.
 | ⭐ **Reviews** | Reviews to approve, edited in a pop-up (status, store views, texts, star ratings; approve or delete in one click), and scores per store: average stars, 1–5 spread, approved and waiting; with SMCstylus Reviews also the shop reply, verified buyers, helpful votes and photos. |
 | 📈 **Advanced reports** | Sales by store, categories, new vs returning customers, payments, cart-to-order funnel, retention by month, refunds and delivery times over 6 months, 12 months or 3 years. |
 | 🌐 **Traffic and edge (optional)** | Connect Google Analytics 4 for sources and campaigns with their conversion, pages, products viewed / added to cart / bought, the visit-to-purchase funnel, devices, countries and visitors right now; connect Cloudflare for traffic, the most requested URLs and those answered 404 or 5xx, cache, security events, real-user speed and errors. |
-| ⚡ **Live and health** | Logged-in customers, active carts (open them to see each cart: products, customer or guest, addresses with masked phone, methods, coupon and how far the checkout went) and orders today, a live feed, plus cron, indexers, cache and error reports at a glance. |
+| ⚡ **Live and health** | Logged-in customers, active carts (open them to see each cart: products, customer or guest, addresses with masked phone, methods, coupon and how far the checkout went) and orders today, every event of the last 24 hours in a scrolling list with type filters and counts, newest or oldest first and Load more, plus cron, indexers, cache and error reports at a glance. |
 | 🎨 **Made for each user** | Five themes (Aurora, Vision, Mono, Classic, Clear), frame or full screen, animations on or off, a switch per card and the cards in the order you drag them into — saved per admin user. An icon on each card says where its data comes from (Magento, Google Analytics or Cloudflare). Roles decide which cards each user may see. |
 
 **Themes**
@@ -150,8 +150,8 @@ Save, then press **Test connection**. Keys are stored encrypted and never shown 
 the data once an hour; the first figures appear after the next run. On the Cloudflare Free plan
 some reports (security events, longer ranges) are not available and the card says so.
 
-Each admin user sets theme, layout, animations, live feed and the cards to show under
-**Customise** on the dashboard. A setting changed with `bin/magento config:set` reaches the menu
+Each admin user sets theme, layout, animations, live feed, the rows and maximum of the Now card's event
+list and the cards to show under **Customise** on the dashboard. A setting changed with `bin/magento config:set` reaches the menu
 after `bin/magento cache:clean config block_html`.
 
 ## What it does not do

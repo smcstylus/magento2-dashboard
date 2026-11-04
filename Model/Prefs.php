@@ -15,6 +15,7 @@ use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Serialize\Serializer\Json;
 use SMCstylus\Dashboard\Model\Card\Codes;
+use SMCstylus\Dashboard\Model\Card\Live;
 use SMCstylus\Dashboard\Model\Query\Filter;
 use SMCstylus\Dashboard\Model\Query\StoreScope;
 use SMCstylus\Dashboard\Model\Rate\RateRepository;
@@ -144,6 +145,8 @@ class Prefs
         // the store the Target card's By store tab shows (0 = the whole shop); null = the first one offered
         $ts = $in['target_store'] ?? null;
         $targetStore = (is_int($ts) || (is_string($ts) && ctype_digit($ts))) && in_array((int)$ts, array_merge([0], $active), true) ? (int)$ts : null;
+        // Now card list (1.9.0): rows shown, events at most (0 = all), type filter and sort; the same checks as the card's own
+        $feed = Live::feedQuery(['limit' => $in['live_rows'] ?? null, 'max' => $in['live_max'] ?? null, 'type' => $in['live_type'] ?? null, 'sort' => $in['live_sort'] ?? null]);
         return [
             'theme' => in_array($theme, self::THEMES, true) ? $theme : 'clear',
             'layout' => in_array($layout, self::LAYOUTS, true) ? $layout : 'frame',
@@ -156,6 +159,10 @@ class Prefs
             'tabs' => $tabs,
             'order' => $order,
             'target_store' => $targetStore,
+            'live_rows' => $feed['limit'],
+            'live_max' => $feed['max'],
+            'live_type' => $feed['type'],
+            'live_sort' => $feed['sort'],
         ];
     }
 

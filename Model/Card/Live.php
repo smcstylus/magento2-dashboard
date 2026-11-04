@@ -1,6 +1,6 @@
 <?php
 /**
- * SMCstylus_Dashboard – Right now: customers online, open carts, today's orders and the events since the last poll. Never cached.
+ * SMCstylus_Dashboard – Right now: customers online, open carts, today's orders and the events of the last 24 hours (paged) or since the last poll. Never cached.
  *
  * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
  * @copyright Copyright (c) 2026 Mihai Calin Simion
@@ -29,6 +29,15 @@ class Live extends AbstractCard
     private const CART_MINUTES = 30;
     private const MAX_EVENTS = 20;
     private const DEFAULT_WINDOW = '-24 hours';
+    /** Event types, in their tiebreak order (alphabetical). */
+    public const TYPES = ['abandoned_cart', 'customer', 'failed_payment', 'order', 'review'];
+    /** Feed (1.9.0): rows shown before the list scrolls (= rows per page), events at most (0 = all), sort orders. */
+    public const ROWS = [8, 15, 20];
+    public const MAXES = [8, 20, 50, 100, 0];
+    public const DEFAULT_MAX = 50;
+    public const SORTS = ['newest', 'oldest'];
+    /** "All" still stops here. */
+    public const HARD_CAP = 1000;
     private const AGGREGATE_TTL = 30;
 
     /** @var Config */
@@ -101,33 +110,238 @@ class Live extends AbstractCard
     }
 
     /**
-     * @param array $params optional `after`: ISO time, events strictly after it up to now (default: last 24 h)
+     * Two modes. Polling (no `feed`): the events strictly after `after` (ISO time; default the last 24 h), newest first,
+     * at most MAX_EVENTS. Feed (1.9.0, `feed=1`): one page of the last 24 h, see feedQuery() for the parameters; the
+     * sources are merged in (time, type, id) order and paged by the position of the last row loaded (`before`).
      */
     public function data(Filter $filter, array $params): array
     {
         $now = $filter->now;
-        $after = $this->parseAfter((string)($params['after'] ?? ''), $now);
-        $to = $this->utc($now);
-        $from = $this->utc($after);
         $agg = $this->aggregates($filter);
-
-        $events = array_merge(
-            $this->orderEvents($filter, $from, $to),
-            $this->customerEvents($filter, $from, $to),
-            $this->failedPaymentEvents($filter, $from, $to),
-            $this->abandonedEvents($filter, $after, $now),
-            $this->reviewEvents($filter, $from, $to)
-        );
-        usort($events, static fn(array $a, array $b) => strcmp($b['at'], $a['at']));
-
-        return [
+        $out = [
             'logged_in_now' => $agg['logged_in_now'],
             'active_carts' => $agg['active_carts'],
             'orders_today' => $agg['orders_today'],
             'currency' => $filter->currency,
-            'events' => array_slice($events, 0, self::MAX_EVENTS),
             'cursor' => $this->iso($now),
+        ];
+        if (!isset($params['feed'])) {
+            $from = $this->utc($this->parseAfter((string)($params['after'] ?? ''), $now));
+            $events = $this->merge($filter, self::TYPES, $from, $this->utc($now), null, true, self::MAX_EVENTS);
+            return $out + ['events' => array_slice($events, 0, self::MAX_EVENTS)] + $this->ga4Now();
+        }
+        $q = self::feedQuery($params);
+        $from = $this->utc($now->modify(self::DEFAULT_WINDOW));
+        $to = $this->utc($now);
+        $cap = $q['max'] ?: self::HARD_CAP;
+        $limit = max(0, min($q['limit'], $cap - $q['loaded']));
+        // limit + 1 per source: one row past the page says whether there is more
+        $events = $limit ? $this->merge($filter, $q['type'] === 'all' ? self::TYPES : [$q['type']], $from, $to, $q['before'], $q['sort'] === 'newest', $limit + 1) : [];
+        $more = count($events) > $limit;
+        $events = array_slice($events, 0, $limit);
+        return $out + [
+            'events' => $events,
+            'has_more' => $more && $q['loaded'] + count($events) < $cap,
+            'totals' => $this->totals($filter, $from, $to),
+            'feed' => ['limit' => $q['limit'], 'max' => $q['max'], 'type' => $q['type'], 'sort' => $q['sort']],
         ] + $this->ga4Now();
+    }
+
+    /**
+     * Feed parameters, each checked against its allowed values (anything else = the default):
+     * limit (rows per page) 8|15|20, max (events at most, 0 = all up to HARD_CAP) 8|20|50|100|0, type all|one of TYPES,
+     * sort newest|oldest, loaded (rows already shown) >= 0, before = "ISO|type|id" of the last row shown, or null.
+     *
+     * @return array{limit:int, max:int, type:string, sort:string, loaded:int, before:array{at:string,type:string,id:int}|null}
+     */
+    public static function feedQuery(array $p): array
+    {
+        $int = static fn($v, array $allowed, int $def): int => (is_int($v) || (is_string($v) && ctype_digit($v))) && in_array((int)$v, $allowed, true) ? (int)$v : $def;
+        // request values may be arrays (type[]=…): only strings count
+        $str = static fn(string $k): string => isset($p[$k]) && is_string($p[$k]) ? $p[$k] : '';
+        $type = $str('type');
+        $loaded = $str('loaded');
+        $before = null;
+        if (preg_match('/^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)\|([a-z_]+)\|(\d{1,18})$/', $str('before'), $m) && in_array($m[2], self::TYPES, true)) {
+            $before = ['at' => $m[1], 'type' => $m[2], 'id' => (int)$m[3]];
+        }
+        return [
+            'limit' => $int($p['limit'] ?? null, self::ROWS, self::ROWS[0]),
+            'max' => $int($p['max'] ?? null, self::MAXES, self::DEFAULT_MAX),
+            'type' => in_array($type, self::TYPES, true) ? $type : 'all',
+            'sort' => in_array($str('sort'), self::SORTS, true) ? $str('sort') : self::SORTS[0],
+            'loaded' => ctype_digit($loaded) && strlen($loaded) < 7 ? (int)$loaded : 0,
+            'before' => $before,
+        ];
+    }
+
+    /**
+     * Events of the given types with their time in ($from, $to] (UTC), after the cursor in list order, sorted by
+     * (time, type, id) descending or ascending; each source gives at most $limit rows.
+     *
+     * @param array{at:string,type:string,id:int}|null $cursor
+     */
+    private function merge(Filter $filter, array $types, string $from, string $to, ?array $cursor, bool $desc, int $limit): array
+    {
+        $events = [];
+        foreach ($types as $type) {
+            foreach ($this->fetch($type, $filter, $from, $to, $cursor, $desc, $limit) as $e) {
+                $events[] = $e + ['key' => $e['at'] . '|' . $e['type'] . '|' . $e['id']];
+            }
+        }
+        usort($events, static function (array $a, array $b) use ($desc): int {
+            $c = [$a['at'], $a['type'], $a['id']] <=> [$b['at'], $b['type'], $b['id']];
+            return $desc ? -$c : $c;
+        });
+        return $events;
+    }
+
+    /**
+     * How many events of each type the last 24 h hold (same rules as the list).
+     *
+     * @return array<string, int>
+     */
+    private function totals(Filter $filter, string $from, string $to): array
+    {
+        $db = $this->resource->getConnection();
+        $out = [];
+        foreach (self::TYPES as $type) {
+            $s = $this->spec($type, $filter);
+            [$where, $bind] = $this->window($s, $type, $from, $to, null, true);
+            $out[$type] = (int)$db->fetchOne('SELECT ' . ($s['id'] === null ? 'COUNT(DISTINCT ' . $s['at'] . ')' : 'COUNT(*)') . ' FROM ' . $s['from'] . ' WHERE ' . $where, $bind);
+        }
+        return $out;
+    }
+
+    /**
+     * Where each type of event comes from: tables, the time column, the id column (null: one event per time, abandoned
+     * carts), the conditions and the minutes between the time column and the event time.
+     */
+    private function spec(string $type, Filter $filter): array
+    {
+        switch ($type) {
+            case 'order':
+                return ['from' => $this->table('sales_order') . ' o JOIN ' . $this->table('store') . ' s ON s.store_id = o.store_id', 'at' => 'o.created_at', 'id' => 'o.entity_id', 'shift' => 0,
+                    'where' => "o.state <> 'canceled'" . $this->storeSql($filter, 'o.store_id'),
+                    'cols' => 'o.entity_id id, o.increment_id, o.created_at at, o.grand_total, o.order_currency_code, s.code'];
+            case 'customer':
+                return ['from' => $this->table('customer_entity'), 'at' => 'created_at', 'id' => 'entity_id', 'shift' => 0,
+                    'where' => '1 = 1' . $this->storeSql($filter, 'store_id'), 'cols' => 'entity_id id, firstname, lastname, created_at at'];
+            case 'failed_payment':
+                // orders canceled before any invoice: a payment that did not go through (spec 7.9)
+                return ['from' => $this->table('sales_order'), 'at' => 'updated_at', 'id' => 'entity_id', 'shift' => 0,
+                    'where' => "state = 'canceled' AND store_id IS NOT NULL AND (total_invoiced IS NULL OR total_invoiced = 0)" . $this->storeSql($filter, 'store_id'),
+                    'cols' => 'entity_id id, increment_id, updated_at at, grand_total, order_currency_code'];
+            case 'abandoned_cart':
+                // a cart turns "abandoned" when its last update + the threshold passes: one event per such moment
+                return ['from' => $this->table('quote'), 'at' => 'updated_at', 'id' => null, 'shift' => $this->config->getAbandonedCartMinutes(),
+                    'where' => "is_active = 1 AND items_count > 0 AND (COALESCE(customer_email, '') <> '' OR customer_id IS NOT NULL)" . $this->storeSql($filter, 'store_id'),
+                    'cols' => 'updated_at at'];
+            default:
+                $link = $this->linkColumn('catalog_product_entity');
+                return ['from' => $this->table('review') . ' r JOIN ' . $this->table('review_detail') . ' d ON d.review_id = r.review_id JOIN '
+                    . $this->table('review_status') . ' st ON st.status_id = r.status_id', 'at' => 'r.created_at', 'id' => 'r.review_id', 'shift' => 0,
+                    'where' => '1 = 1' . $this->storeSql($filter, 'd.store_id'),
+                    'cols' => 'r.review_id id, r.created_at at, st.status_code, (SELECT v.value FROM ' . $this->table('catalog_product_entity') . ' pe JOIN '
+                        . $this->table('catalog_product_entity_varchar') . " v ON v.$link = pe.$link AND v.store_id = 0 AND v.attribute_id = (SELECT attribute_id FROM "
+                        . $this->table('eav_attribute') . " WHERE attribute_code = 'name' AND entity_type_id = (SELECT entity_type_id FROM " . $this->table('eav_entity_type')
+                        . " WHERE entity_type_code = 'catalog_product')) WHERE pe.entity_id = r.entity_pk_value" . $this->currentVersion('pe', $link) . ' LIMIT 1) product'];
+        }
+    }
+
+    /**
+     * WHERE of one source: its conditions, event time in ($from, $to] and, with a cursor, only the rows after it in list
+     * order. The type is constant in a source, so the (time, type, id) comparison reduces to the time and, for the
+     * cursor's own type, the id.
+     *
+     * @return array{0:string, 1:array}
+     */
+    private function window(array $s, string $type, string $from, string $to, ?array $cursor, bool $desc): array
+    {
+        $shift = static fn(string $utc) => $s['shift'] ? gmdate('Y-m-d H:i:s', (int)strtotime($utc . ' UTC') - $s['shift'] * 60) : $utc;
+        $where = $s['where'] . ' AND ' . $s['at'] . ' > ? AND ' . $s['at'] . ' <= ?';
+        $bind = [$shift($from), $shift($to)];
+        if ($cursor !== null) {
+            $at = $shift(str_replace(['T', 'Z'], [' ', ''], $cursor['at']));
+            $op = $desc ? '<' : '>';
+            $cmp = strcmp($type, $cursor['type']) <=> 0;
+            if ($cmp === 0 && $s['id'] !== null) {
+                $where .= " AND ({$s['at']} $op ? OR ({$s['at']} = ? AND {$s['id']} $op ?))";
+                array_push($bind, $at, $at, $cursor['id']);
+            } else {
+                // a type after the cursor's in list order may share its time; one before it (or its own type without ids) may not
+                $where .= " AND {$s['at']} $op" . ($cmp === ($desc ? -1 : 1) ? '=' : '') . ' ?';
+                $bind[] = $at;
+            }
+        }
+        return [$where, $bind];
+    }
+
+    /**
+     * Up to $limit events of one type in list order.
+     */
+    private function fetch(string $type, Filter $filter, string $from, string $to, ?array $cursor, bool $desc, int $limit): array
+    {
+        $s = $this->spec($type, $filter);
+        [$where, $bind] = $this->window($s, $type, $from, $to, $cursor, $desc);
+        $dir = $desc ? 'DESC' : 'ASC';
+        $db = $this->resource->getConnection();
+        if ($s['id'] === null) {
+            return $this->abandoned($filter, $s, $where, $bind, $dir, $limit);
+        }
+        $rows = $db->fetchAll('SELECT ' . $s['cols'] . ' FROM ' . $s['from'] . ' WHERE ' . $where . " ORDER BY {$s['at']} $dir, {$s['id']} $dir LIMIT " . (int)$limit, $bind);
+        $events = [];
+        foreach ($rows as $r) {
+            $e = ['type' => $type, 'id' => (int)$r['id'], 'at' => $this->isoDb($r['at'])];
+            switch ($type) {
+                case 'order':
+                    $e += ['url' => $this->orderUrl($r['id']), 'params' => ['increment_id' => (string)$r['increment_id'], 'total' => (float)$r['grand_total'],
+                        'currency' => (string)$r['order_currency_code'], 'store_code' => (string)$r['code']]];
+                    break;
+                case 'customer':
+                    // privacy: first name and the initial of the last name only
+                    $first = (string)strtok(trim((string)$r['firstname']), ' ');
+                    $last = trim((string)$r['lastname']);
+                    $e['params'] = ['name' => $last === '' ? $first : $first . ' ' . mb_strtoupper(mb_substr($last, 0, 1)) . '.'];
+                    break;
+                case 'failed_payment':
+                    $e += ['url' => $this->orderUrl($r['id']), 'params' => ['increment_id' => (string)$r['increment_id'], 'total' => (float)$r['grand_total'],
+                        'currency' => (string)$r['order_currency_code']]];
+                    break;
+                default:
+                    $e['params'] = ['product' => (string)$r['product'], 'status' => (string)$r['status_code']];
+            }
+            $events[] = $e;
+        }
+        return $events;
+    }
+
+    /**
+     * Abandoned-cart events: the update times first (paged), then count and value per time; no customer data.
+     */
+    private function abandoned(Filter $filter, array $s, string $where, array $bind, string $dir, int $limit): array
+    {
+        $db = $this->resource->getConnection();
+        $times = $db->fetchCol("SELECT DISTINCT {$s['at']} FROM {$s['from']} WHERE $where ORDER BY {$s['at']} $dir LIMIT " . (int)$limit, $bind);
+        if (!$times) {
+            return [];
+        }
+        $rows = $db->fetchAll("SELECT {$s['at']} at, base_currency_code currency, COUNT(*) n, SUM(COALESCE(base_grand_total, 0)) total FROM {$s['from']} WHERE {$s['where']} AND {$s['at']} IN (" . implode(',', array_map([$db, 'quote'], $times)) . ") GROUP BY {$s['at']}, base_currency_code");
+        $by = [];
+        foreach ($rows as $r) {
+            $by[$r['at']][] = $r;
+        }
+        $events = [];
+        $day = $filter->now->format('Y-m-d');
+        foreach ($times as $updated) {
+            $group = $by[$updated] ?? [];
+            $at = (new \DateTimeImmutable((string)$updated, new \DateTimeZone('UTC')))->modify('+' . $s['shift'] . ' minutes');
+            // id: the update time as digits, so every event has its own key
+            $events[] = ['type' => 'abandoned_cart', 'id' => (int)preg_replace('/\D/', '', (string)$updated), 'at' => $this->iso($at), 'params' => [
+                'count' => (int)array_sum(array_column($group, 'n')), 'value' => $this->convert($group, $day, $filter->currency), 'currency' => $filter->currency,
+            ]];
+        }
+        return $events;
     }
 
     /**
@@ -245,96 +459,6 @@ class Live extends AbstractCard
             $in[] = ['day' => $day, 'currency' => (string)$r['currency'], 'amount' => (float)$r['total']];
         }
         return $this->converter->sum($in, $to)['total'];
-    }
-
-    private function orderEvents(Filter $filter, string $from, string $to): array
-    {
-        $rows = $this->resource->getConnection()->fetchAll(
-            'SELECT o.entity_id, o.increment_id, o.created_at, o.grand_total, o.order_currency_code, s.code FROM ' . $this->table('sales_order') . ' o JOIN '
-            . $this->table('store') . " s ON s.store_id = o.store_id WHERE o.state <> 'canceled' AND o.created_at > ? AND o.created_at <= ?"
-            . $this->storeSql($filter, 'o.store_id') . ' ORDER BY o.created_at DESC LIMIT ' . self::MAX_EVENTS,
-            [$from, $to]
-        );
-        return array_map(fn(array $r) => ['type' => 'order', 'at' => $this->isoDb($r['created_at']), 'url' => $this->orderUrl($r['entity_id']), 'params' => [
-            'increment_id' => (string)$r['increment_id'], 'total' => (float)$r['grand_total'], 'currency' => (string)$r['order_currency_code'], 'store_code' => (string)$r['code'],
-        ]], $rows);
-    }
-
-    private function customerEvents(Filter $filter, string $from, string $to): array
-    {
-        $rows = $this->resource->getConnection()->fetchAll(
-            'SELECT firstname, lastname, created_at FROM ' . $this->table('customer_entity') . ' WHERE created_at > ? AND created_at <= ?'
-            . $this->storeSql($filter, 'store_id') . ' ORDER BY created_at DESC LIMIT ' . self::MAX_EVENTS,
-            [$from, $to]
-        );
-        $events = [];
-        foreach ($rows as $r) {
-            // privacy: first name and the initial of the last name only
-            $first = (string)strtok(trim((string)$r['firstname']), ' ');
-            $last = trim((string)$r['lastname']);
-            $name = $last === '' ? $first : $first . ' ' . mb_strtoupper(mb_substr($last, 0, 1)) . '.';
-            $events[] = ['type' => 'customer', 'at' => $this->isoDb($r['created_at']), 'params' => ['name' => $name]];
-        }
-        return $events;
-    }
-
-    /**
-     * Orders cancelled before any invoice: a payment that did not go through (spec 7.9).
-     */
-    private function failedPaymentEvents(Filter $filter, string $from, string $to): array
-    {
-        $rows = $this->resource->getConnection()->fetchAll(
-            'SELECT entity_id, increment_id, updated_at, grand_total, order_currency_code FROM ' . $this->table('sales_order')
-            . " WHERE state = 'canceled' AND store_id IS NOT NULL AND (total_invoiced IS NULL OR total_invoiced = 0) AND updated_at > ? AND updated_at <= ?"
-            . $this->storeSql($filter, 'store_id') . ' ORDER BY updated_at DESC LIMIT ' . self::MAX_EVENTS,
-            [$from, $to]
-        );
-        return array_map(fn(array $r) => ['type' => 'failed_payment', 'at' => $this->isoDb($r['updated_at']), 'url' => $this->orderUrl($r['entity_id']), 'params' => [
-            'increment_id' => (string)$r['increment_id'], 'total' => (float)$r['grand_total'], 'currency' => (string)$r['order_currency_code'],
-        ]], $rows);
-    }
-
-    /**
-     * A cart turns "abandoned" when its last update + the threshold passes: one event per such moment, count and value only.
-     */
-    private function abandonedEvents(Filter $filter, \DateTimeImmutable $after, \DateTimeImmutable $now): array
-    {
-        $min = $this->config->getAbandonedCartMinutes();
-        $rows = $this->resource->getConnection()->fetchAll(
-            'SELECT updated_at, base_currency_code currency, COALESCE(base_grand_total, 0) total FROM ' . $this->table('quote')
-            . " WHERE is_active = 1 AND items_count > 0 AND (COALESCE(customer_email, '') <> '' OR customer_id IS NOT NULL) AND updated_at > ? AND updated_at <= ?"
-            . $this->storeSql($filter, 'store_id') . ' ORDER BY updated_at DESC LIMIT 500',
-            [$this->utc($after->modify("-$min minutes")), $this->utc($now->modify("-$min minutes"))]
-        );
-        $by = [];
-        foreach ($rows as $r) {
-            $by[$r['updated_at']][] = $r;
-        }
-        $events = [];
-        foreach ($by as $updated => $group) {
-            $at = (new \DateTimeImmutable((string)$updated, new \DateTimeZone('UTC')))->modify("+$min minutes");
-            $events[] = ['type' => 'abandoned_cart', 'at' => $this->iso($at), 'params' => [
-                'count' => count($group), 'value' => $this->convert($group, $now->format('Y-m-d'), $filter->currency), 'currency' => $filter->currency,
-            ]];
-        }
-        return $events;
-    }
-
-    private function reviewEvents(Filter $filter, string $from, string $to): array
-    {
-        $link = $this->linkColumn('catalog_product_entity');
-        $rows = $this->resource->getConnection()->fetchAll(
-            'SELECT r.created_at, r.entity_pk_value product_id, st.status_code, (SELECT v.value FROM ' . $this->table('catalog_product_entity') . ' pe JOIN '
-            . $this->table('catalog_product_entity_varchar') . " v ON v.$link = pe.$link AND v.store_id = 0 AND v.attribute_id = (SELECT attribute_id FROM "
-            . $this->table('eav_attribute') . " WHERE attribute_code = 'name' AND entity_type_id = (SELECT entity_type_id FROM " . $this->table('eav_entity_type')
-            . " WHERE entity_type_code = 'catalog_product')) WHERE pe.entity_id = r.entity_pk_value" . $this->currentVersion('pe', $link) . ' LIMIT 1) product FROM ' . $this->table('review') . ' r JOIN ' . $this->table('review_detail')
-            . ' d ON d.review_id = r.review_id JOIN ' . $this->table('review_status') . ' st ON st.status_id = r.status_id
-             WHERE r.created_at > ? AND r.created_at <= ?' . $this->storeSql($filter, 'd.store_id') . ' ORDER BY r.created_at DESC LIMIT ' . self::MAX_EVENTS,
-            [$from, $to]
-        );
-        return array_map(fn(array $r) => ['type' => 'review', 'at' => $this->isoDb($r['created_at']), 'params' => [
-            'product' => (string)$r['product'], 'status' => (string)$r['status_code'],
-        ]], $rows);
     }
 
     /**

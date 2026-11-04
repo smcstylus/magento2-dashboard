@@ -376,6 +376,11 @@ class Page extends Template
             'change_n_days' => 'Change in %1 days', 'trend_n_days' => 'Last %1 days', 'manual' => 'manual', 'no_rate' => 'no rate',
             'rate_source_cfg' => 'Rate source in the settings: %1', 'rs_ecb' => 'European Central Bank', 'rs_magento' => 'Magento currency rates', 'rs_manual' => 'Manual rates',
             'rates_eur_stores' => 'Stores already in %1: %2', 'manual_note' => 'A manual rate changes only when someone edits it in the settings.',
+            // 1.9.0: Now card list
+            'live_list' => 'Now: list of events', 'live_rows' => 'Visible rows', 'live_max' => 'Maximum events',
+            'lf_order' => 'Orders', 'lf_failed_payment' => 'Failed payments', 'lf_customer' => 'New customers', 'lf_abandoned_cart' => 'Abandoned carts',
+            'lf_review' => 'Reviews', 'newest_first' => 'Newest first', 'oldest_first' => 'Oldest first', 'n_new' => '%1 new', 'n_of_m' => '%1 of %2',
+            'ev_types' => 'Event type', 'sort_by' => 'Sort', 'events_24h' => 'Events of the last 24 hours',
         ];
         return array_map(static fn(string $text) => (string)__($text), $s);
     }

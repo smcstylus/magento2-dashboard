@@ -551,3 +551,21 @@ html.smcd-noscroll{overflow:hidden}
   .smcd .smcd-back{display:inline-flex}
   .smcd-rgrid{grid-template-columns:1fr}
 }
+/* ---------- 1.9.0: Now card list (type chips, sort, scrolling list, load more) ---------- */
+.smcd-ltools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 6px}
+.smcd-lchips{display:flex;flex-wrap:wrap;gap:5px}
+.smcd .smcd-lchip{font:500 11.5px var(--font);padding:4px 9px;border-radius:999px;border:1px solid var(--card-b);background:none;color:var(--ink2);cursor:pointer;white-space:nowrap;box-shadow:none;min-width:0;margin:0;line-height:1.3}
+.smcd .smcd-lchip b{font-weight:600;color:var(--ink)}
+.smcd .smcd-lchip:hover{border-color:var(--c)}
+.smcd .smcd-lchip.on{color:var(--c);border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.smcd .smcd-lchip.on b{color:inherit}
+.smcd .smcd-lchip[disabled]{opacity:.45;cursor:default;border-color:var(--card-b)}
+.smcd[data-theme="classic"] .smcd-lchip{border-radius:0}
+.smcd-evlist{position:relative;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.smcd-evlist .smcd-ev:first-child{border-top:0}
+.smcd-evlist:focus-visible,.smcd .smcd-lchip:focus-visible,.smcd .smcd-lnew:focus-visible,.smcd-mtabs button:focus-visible{outline:2px solid var(--a1);outline-offset:2px}
+.smcd-lfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;border-top:1px solid var(--card-b);padding-top:8px}
+.smcd-lfoot:empty{display:none}
+.smcd-lfoot small{font-size:11.5px;color:var(--ink3)}
+.smcd-lfoot .smcd-lmore{margin-left:auto;padding:6px 12px;font-size:12.5px}
+.smcd .smcd-lnew{font:600 11.5px var(--font);padding:4px 10px;border-radius:999px;border:0;background:var(--a1);color:#fff;cursor:pointer;box-shadow:none;margin:0;min-width:0}

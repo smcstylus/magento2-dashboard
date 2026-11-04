@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.9.0] - 2026-11-04
+
+### Added
+- Now card: the list of events holds every event of the last 24 hours, not only the last 8. It shows 8, 15 or 20 rows and scrolls beyond them; Load more brings the next ones, up to a maximum of 8, 20, 50, 100 or all of them (at most 1,000). Both are set per admin user in Customise > Now: list of events (8 rows and 50 events by default).
+- Now card: chips above the list filter by type (all, orders, failed payments, new customers, abandoned carts, reviews) with the number of each in the last 24 hours, and the list sorts newest or oldest first; the choice is remembered per admin user.
+- Now card: a new review opens in the review pop-up (for users who may edit reviews).
+
+### Changed
+- Now card: new events still appear at the top while the newest come first and match the chosen type; with the oldest first a “new” button shows how many arrived and reloads the list. The list never holds more than the maximum.
+
 ## [1.8.0] - 2026-11-04
 
 ### Added
