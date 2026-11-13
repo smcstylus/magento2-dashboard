@@ -18,7 +18,6 @@ use Magento\Framework\App\CacheInterface;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
 use SMCstylus\Dashboard\Model\Card\Loader;
-use SMCstylus\Dashboard\Model\Integration\Ga4Client;
 
 class CleanMenuCache implements ObserverInterface
 {
@@ -59,8 +58,6 @@ class CleanMenuCache implements ObserverInterface
         $this->configCache->remove(MenuConfig::CACHE_MENU_OBJECT);
         // the rendered menu HTML is cached too
         $this->cacheTypes->cleanType('block_html');
-        // a changed service-account key must not keep using the old access token
-        $this->cache->clean([Ga4Client::TOKEN_TAG]);
         // a card answer can depend on any setting (a new target, statuses): no 5-minute wait for it
         $this->cache->clean([Loader::CACHE_TAG]);
     }

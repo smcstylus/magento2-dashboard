@@ -16,6 +16,7 @@ use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Sales\Model\ResourceModel\Order\Status\CollectionFactory as StatusCollectionFactory;
 use Magento\Store\Model\ScopeInterface;
+use SMCstylus\MainCore\Model\Google\ServiceAccountKey;
 
 class Config
 {
@@ -33,19 +34,25 @@ class Config
     /** @var EncryptorInterface */
     private EncryptorInterface $encryptor;
 
+    /** @var ServiceAccountKey */
+    private ServiceAccountKey $googleKey;
+
     /**
      * @param ScopeConfigInterface $scopeConfig
      * @param StatusCollectionFactory $statusCollectionFactory
      * @param EncryptorInterface $encryptor
+     * @param ServiceAccountKey $googleKey
      */
     public function __construct(
         ScopeConfigInterface $scopeConfig,
         StatusCollectionFactory $statusCollectionFactory,
-        EncryptorInterface $encryptor
+        EncryptorInterface $encryptor,
+        ServiceAccountKey $googleKey
     ) {
         $this->scopeConfig = $scopeConfig;
         $this->statusCollectionFactory = $statusCollectionFactory;
         $this->encryptor = $encryptor;
+        $this->googleKey = $googleKey;
     }
 
     public function isReplaceEnabled(): bool
@@ -272,15 +279,14 @@ class Config
     }
 
     /**
-     * The service-account key (decrypted, decoded); null when missing or not a usable key.
+     * The Google service-account key shared by every SMCstylus module (MainCore > Google, 1.11.0); null when missing
+     * or not a usable key.
      *
      * @return array{client_email: string, private_key: string}|null
      */
     public function getGa4Credentials(): ?array
     {
-        $json = json_decode($this->secret('integrations/ga4_credentials'), true);
-        return is_array($json) && is_string($json['client_email'] ?? null) && is_string($json['private_key'] ?? null)
-            && $json['client_email'] !== '' && $json['private_key'] !== '' ? $json : null;
+        return $this->googleKey->credentials();
     }
 
     public function isCloudflareEnabled(): bool

@@ -11,12 +11,14 @@ declare(strict_types=1);
 
 namespace SMCstylus\Dashboard\Model\Integration;
 
-use Magento\Framework\App\CacheInterface;
+use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\HTTP\Client\CurlFactory;
 use SMCstylus\Dashboard\Model\Config;
+use SMCstylus\MainCore\Model\Google\ServiceAccountToken;
 
 /**
- * GA4 Data API over REST: service-account JWT (RS256, openssl) -> access token -> runReport / runRealtimeReport.
+ * GA4 Data API over REST: the access token comes from MainCore (the shared Google service-account key and its
+ * ServiceAccountToken) -> runReport / runRealtimeReport.
  * Nothing secret is logged, returned or put into an exception message.
  */
 class Ga4Client
@@ -24,68 +26,44 @@ class Ga4Client
     use PostsJson;
 
     private const SERVICE = 'Google';
-    private const TOKEN_URL = 'https://oauth2.googleapis.com/token';
     private const SCOPE = 'https://www.googleapis.com/auth/analytics.readonly';
     private const API = 'https://analyticsdata.googleapis.com/v1beta/properties/';
-    private const TOKEN_TTL = 3300;
-    /** Cache tag of the access tokens: cleared when the settings are saved. */
-    public const TOKEN_TAG = 'SMCDASH_GA4_TOKEN';
 
     /** @var CurlFactory */
     private CurlFactory $curlFactory;
     /** @var Config */
     private Config $config;
-    /** @var CacheInterface */
-    private CacheInterface $cache;
+    /** @var ServiceAccountToken */
+    private ServiceAccountToken $token;
 
     /**
      * @param CurlFactory $curlFactory
      * @param Config $config
-     * @param CacheInterface $cache
+     * @param ServiceAccountToken $token
      */
-    public function __construct(CurlFactory $curlFactory, Config $config, CacheInterface $cache)
+    public function __construct(CurlFactory $curlFactory, Config $config, ServiceAccountToken $token)
     {
         $this->curlFactory = $curlFactory;
         $this->config = $config;
-        $this->cache = $cache;
+        $this->token = $token;
     }
 
     /**
      * @return string
-     * @throws IntegrationException
+     * @throws IntegrationException fatal: without a token no report of the run can work
      */
     public function accessToken(): string
     {
         $cred = $this->config->getGa4Credentials();
         if ($cred === null) {
-            throw (new IntegrationException('The GA4 service account key is missing or not valid.'))->asFatal();
+            throw (new IntegrationException('The Google service account key is missing or not valid (Main Core > Google).'))->asFatal();
         }
-        $key = 'smcdash_ga4_token_' . sha1($cred['client_email']);
-        $cached = $this->cache->load($key);
-        if (is_string($cached) && $cached !== '') {
-            return $cached;
+        try {
+            return $this->token->get($cred, self::SCOPE);
+        } catch (LocalizedException $e) {
+            // MainCore's texts are fixed: no key, URL or Google description
+            throw (new IntegrationException($e->getMessage()))->asFatal();
         }
-        $now = time();
-        $signing = $this->b64(json_encode(['alg' => 'RS256', 'typ' => 'JWT']))
-            . '.' . $this->b64(json_encode([
-                'iss' => $cred['client_email'], 'scope' => self::SCOPE, 'aud' => self::TOKEN_URL,
-                'iat' => $now, 'exp' => $now + 3600,
-            ]));
-        $signature = '';
-        $pk = @openssl_pkey_get_private($cred['private_key']);
-        if ($pk === false || !openssl_sign($signing, $signature, $pk, OPENSSL_ALGO_SHA256)) {
-            throw (new IntegrationException('The GA4 private key is not valid.'))->asFatal();
-        }
-        $data = $this->decode($this->send(self::TOKEN_URL, [
-            'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-            'assertion' => $signing . '.' . $this->b64($signature),
-        ], ['Content-Type' => 'application/x-www-form-urlencoded']));
-        $token = (string)($data['access_token'] ?? '');
-        if ($token === '') {
-            throw (new IntegrationException('Google did not return an access token.'))->asFatal();
-        }
-        $this->cache->save($token, $key, [self::TOKEN_TAG], self::TOKEN_TTL);
-        return $token;
     }
 
     /**
@@ -133,10 +111,5 @@ class Ga4Client
             throw new IntegrationException('Google returned an unreadable answer.');
         }
         return $data;
-    }
-
-    private function b64(string $raw): string
-    {
-        return rtrim(strtr(base64_encode($raw), '+/', '-_'), '=');
     }
 }

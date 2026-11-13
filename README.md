@@ -141,7 +141,7 @@ plus a nightly pass).
 | Setting | What to enter |
 | --- | --- |
 | GA4 Property ID | the number from GA4 Admin → Property details |
-| Service Account Key (JSON) | the JSON key of a Google Cloud service account added as Viewer on the property (Google Analytics Data API enabled) |
+| Service Account Key (JSON) | not here: one key for every SMCstylus module, in Stores → Configuration → SMCstylus → Main Core → Google (MainCore 1.28.0 or later). Add the service account as Viewer on the property and enable the Google Analytics Data API |
 | Cloudflare Zone ID | from the zone overview page |
 | Cloudflare API Token | a token with Zone → Analytics → Read for that zone |
 | Account ID / Web Analytics Site Tag | only for Web Vitals (real-user speed); empty hides them |

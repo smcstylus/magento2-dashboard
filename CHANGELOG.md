@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.11.0] - 2026-11-13
+
+### Changed
+- Google Analytics 4 uses the one Google service-account key that every SMCstylus module shares, in Stores > Configuration > SMCstylus > Main Core > Google (MainCore 1.28.0). The Dashboard settings no longer have their own key field; GA4 keeps its switch, property ID and Test connection button, which now tests the property with that key.
+- Upgrading moves a key saved in the Dashboard to Main Core when Main Core has none yet (copied as stored, still encrypted): the default value, or when that is empty the first website or store view value. The default, empty and copied old settings are removed; other store-scoped values are kept.
+- The access token comes from MainCore's `ServiceAccountToken`; the Dashboard's own JWT code is gone. Saving the key in Main Core drops the cached tokens.
+- Requires SMCstylus Main Core 1.28.0 or later.
+
 ## [1.10.0] - 2026-11-04
 
 ### Added

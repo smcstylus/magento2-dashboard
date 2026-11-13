@@ -151,18 +151,11 @@
                     <comment>Numbers only (GA4 Admin > Property details).</comment>
                     <depends><field id="ga4_enabled">1</field></depends>
                 </field>
-                <field id="ga4_credentials" translate="label comment" type="obscure" sortOrder="30" showInDefault="1">
-                    <label>Service Account Key (JSON)</label>
-                    <frontend_model>SMCstylus\MainCore\Block\Adminhtml\System\Config\NoAutofill</frontend_model>
-                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
-                    <comment>Paste the JSON key of a service account that has Viewer access to the property. Leave the stars to keep the saved key.</comment>
-                    <depends><field id="ga4_enabled">1</field></depends>
-                </field>
                 <field id="ga4_test" translate="label comment" type="button" sortOrder="40" showInDefault="1">
                     <label>GA4 Connection</label>
                     <frontend_model>SMCstylus\Dashboard\Block\Adminhtml\System\TestButton</frontend_model>
                     <attribute type="service">ga4</attribute>
-                    <comment>Tests the saved settings: save first.</comment>
+                    <comment>Tests the saved property with the Google service account key of Main Core > Google (one key for every SMCstylus module; add its e-mail as Viewer on the property): save first.</comment>
                     <depends><field id="ga4_enabled">1</field></depends>
                 </field>
                 <field id="cloudflare_enabled" translate="label" type="select" sortOrder="50" showInDefault="1" canRestore="1">
