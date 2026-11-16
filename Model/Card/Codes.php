@@ -18,6 +18,6 @@ class Codes
 {
     public const ALL = [
         'totals', 'sales', 'target', 'insights', 'kpis', 'flow', 'map', 'orders',
-        'products', 'customers', 'search', 'stock', 'hours', 'live', 'health', 'money', 'reviews', 'audience', 'todo', 'traffic', 'cloudflare', 'reports', 'other',
+        'products', 'customers', 'search', 'stock', 'hours', 'live', 'health', 'money', 'reviews', 'audience', 'todo', 'traffic', 'cloudflare', 'gsc', 'reports', 'other',
     ];
 }

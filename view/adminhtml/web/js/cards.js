@@ -618,15 +618,17 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
         todo: ['unshipped', 'returns'],
         target: ['monthly', 'annual', 'stores'],
         traffic: ['sources', 'pages', 'funnel', 'devices', 'geo', 'products'],
-        cloudflare: ['cf_traffic', 'security', 'vitals', 'errors', 'urls']
+        cloudflare: ['cf_traffic', 'security', 'vitals', 'errors', 'urls'],
+        gsc: ['pages', 'opportunities', 'queries']
     };
 
-    function tabbed(sec, code, d, ctx, body) {
+    /** `extra`: controls on the right of the title; Search Console keeps its store choice with the tab ("tab:store"). */
+    function tabbed(sec, code, d, ctx, body, extra) {
         var cur = d.tab || TABS[code][0];
-        sec.innerHTML = head(ctx, code) + '<div class="smcd-tabs" data-role="ctabs"><i class="smcd-ink"></i>' + TABS[code].map(function (tb) {
+        sec.innerHTML = head(ctx, code, extra) + '<div class="smcd-tabs" data-role="ctabs"><i class="smcd-ink"></i>' + TABS[code].map(function (tb) {
             return '<button type="button" data-tab="' + tb + '"' + (tb === cur ? ' class="on"' : '') + '>' + esc(ctx.t('tb_' + tb)) + '</button>';
         }).join('') + '</div><div class="smcd-pane">' + body + '</div>' + warnings(d.warnings, ctx);
-        ctx.tabs(sec.querySelector('[data-role=ctabs]'), function (tb) { ctx.setTab(code, tb); ctx.reload(code); });
+        ctx.tabs(sec.querySelector('[data-role=ctabs]'), function (tb) { ctx.setTab(code, code === 'gsc' ? tb + ':' + (+d.store || 0) : tb); ctx.reload(code); });
     }
 
     function stats(cells) {
@@ -988,6 +990,47 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
                 label: function (b) { return ctx.bucketLabel(b, 'day'); },
                 series: [{label: ctx.t('cached'), values: dd.map(function (x) { return x.cached; })}, {label: ctx.t('not_cached'), values: dd.map(function (x) { return x.requests - x.cached; })}]});
         }
+    };
+
+    // ---------- Search Console (1.12.0): SeoLite's last Google pull, its own store choice ("tab:store" in the tab pref) ----------
+    R.gsc = function (sec, d, ctx) {
+        var tab = d.tab || 'pages', store = +d.store || 0, stores = d.stores || [], body;
+        var open = ctx.urls.gsc ? '<a class="smcd-gsclink" href="' + esc(ctx.urls.gsc) + '">' + esc(ctx.t('open_gsc')) + ' <i class="ri-arrow-right-up-line"></i></a>' : '';
+        var pick = stores.length > 1 ? '<select class="smcd-select smcd-gscstore" data-role="gscstore" aria-label="' + esc(ctx.t('store')) + '"><option value="0">'
+            + esc(ctx.t('all_stores')) + '</option>' + stores.map(function (s) {
+                return '<option value="' + esc(s.id) + '"' + (s.id === store ? ' selected' : '') + '>' + esc(s.name) + '</option>';
+            }).join('') + '</select>' : '';
+        if (d.empty) {
+            var set = d.empty === 'gsc_off' && ctx.urls.gsc_settings ? '<br><a href="' + esc(ctx.urls.gsc_settings) + '">' + esc(ctx.t('open_settings')) + ' →</a>' : '';
+            body = '<p class="smcd-state">' + esc(ctx.t('e_' + d.empty)) + set + '</p>';
+        } else {
+            var tt = d.totals || {}, rows = d.rows || [], max = Math.max.apply(null, rows.map(function (r) { return r.clicks; }).concat([1]));
+            var day = function (ymd) { return ctx.dateShort(ymd + 'T12:00:00Z'); };
+            var cols = function (first) {
+                return [{h: first}, {h: ctx.t('clicks'), r: 1}, {h: ctx.t('impressions'), r: 1}, {h: ctx.t('ctr'), r: 1}, {h: ctx.t('position_short'), r: 1}];
+            };
+            var nums = function (r, i) { return [bar(r.clicks, max, i) + esc(ctx.int(r.clicks)), esc(ctx.int(r.impressions)), esc(ctx.pct(r.ctr_pct)), esc(ctx.num1(r.position))]; };
+            body = stats([[ctx.t('clicks'), ctx.int(tt.clicks)], [ctx.t('impressions'), ctx.int(tt.impressions)], [ctx.t('ctr'), ctx.pct(tt.ctr_pct || 0)],
+                [ctx.t('avg_position'), ctx.num1(tt.position)]]);
+            if (tab === 'queries') {
+                body += rows.length ? table(cols(ctx.t('search_query')), rows.map(function (r, i) { return [esc(r.query)].concat(nums(r, i)); })) : empty(ctx, 'gsc_no_rows');
+            } else {
+                body += rows.length ? table(cols(ctx.t('page')), rows.map(function (r, i) {
+                    var path = String(r.url).replace(/^https?:\/\/[^/]+/, '') || '/';
+                    return ['<a href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(r.url) + '">' + esc(path) + '</a>'
+                        + (r.opportunity && tab === 'pages' ? ' <span class="smcd-chip" style="--c:var(--warn)">' + esc(ctx.t('opportunity')) + '</span>' : '')
+                        + '<br><small>' + esc([r.type ? ctx.t('gt_' + r.type) : '', store ? '' : r.store_code].filter(Boolean).join(' · ')) + '</small>'].concat(nums(r, i));
+                })) : empty(ctx, tab === 'opportunities' ? 'gsc_no_opp' : 'gsc_no_rows');
+                if (tab === 'opportunities') { body += '<p class="smcd-warn" style="color:var(--ink3)">' + esc(ctx.t('gsc_opp_note', 5, 20, ctx.pct(d.opportunity_ctr_pct))) + '</p>'; }
+            }
+            body += '<p class="smcd-warn" style="color:var(--ink3)">' + esc(ctx.t('gsc_range', day(d.from), day(d.to))) + ' · ' + esc(ctx.t('updated_at', ctx.ago(d.fetched_at)))
+                + (ctx.urls.gsc ? ' · <a href="' + esc(ctx.urls.gsc) + '">' + esc(ctx.t('gsc_all_pages')) + ' →</a>' : '') + '</p>';
+        }
+        tabbed(sec, 'gsc', Object.assign({}, d, {tab: tab}), ctx, body, '<span class="smcd-gschead">' + pick + open + '</span>');
+        var opp = sec.querySelector('[data-role=ctabs] [data-tab=opportunities]');
+        if (opp && d.opportunities) { opp.insertAdjacentHTML('beforeend', ' <small>' + esc(ctx.int(d.opportunities)) + '</small>'); }
+        var sel = sec.querySelector('[data-role=gscstore]');
+        if (sel) { sel.addEventListener('change', function () { ctx.setTab('gsc', tab + ':' + (+sel.value || 0)); ctx.reload('gsc'); }); }
     };
 
     // ---------- advanced reports ----------

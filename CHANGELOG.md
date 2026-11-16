@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.12.0] - 2026-11-16
+
+### Added
+- Search Console card, shown only when SMCstylus SeoLite is enabled and the user may open SeoLite's Search Console page (and has the new card permission). It reads what SeoLite last pulled from Google (the 28 days ending 3 days before the pull): clicks, impressions, CTR and average position (weighted by impressions), then three tabs — Pages (top 10 by clicks, with the type and an Opportunity badge), Opportunities (position 5 to 20 with a CTR under SeoLite's limit, by impressions; the count is on the tab) and Top searches (summed over all pages).
+- The card has its own store view choice, All store views or one (only store views with SeoLite's Search Console switch on); it is kept with the tab per user. The dashboard's period and store filter do not apply, the card says which dates it shows.
+- “Open Search Console” in the card header and “All pages in Search Console” under the list open SeoLite's Search Console page; without data the card links to SeoLite's settings.
+- Upgrading grants the new card to the roles that already see the dashboard (same rule as the earlier card grants).
+
 ## [1.11.0] - 2026-11-13
 
 ### Changed

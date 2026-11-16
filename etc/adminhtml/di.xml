@@ -41,6 +41,7 @@
                 <item name="todo" xsi:type="object">SMCstylus\Dashboard\Model\Card\Todo\Proxy</item>
                 <item name="traffic" xsi:type="object">SMCstylus\Dashboard\Model\Card\Traffic\Proxy</item>
                 <item name="cloudflare" xsi:type="object">SMCstylus\Dashboard\Model\Card\Cloudflare\Proxy</item>
+                <item name="gsc" xsi:type="object">SMCstylus\Dashboard\Model\Card\SearchConsole\Proxy</item>
                 <item name="reports" xsi:type="object">SMCstylus\Dashboard\Model\Card\Reports\Proxy</item>
             </argument>
         </arguments>

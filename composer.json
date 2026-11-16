@@ -2,7 +2,7 @@
     "name": "smcstylus/module-dashboard",
     "description": "SMCstylus Dashboard (Magento 2) – a modern admin dashboard that replaces the standard one: everything it showed plus monthly target, insights, order flow, sales map, critical stock, buying hours, live activity and store health, with five themes, per-user settings, display currency and permissions per card.",
     "type": "magento2-module",
-    "version": "1.11.0",
+    "version": "1.12.0",
     "license": "MIT",
     "require": {
         "php": "~8.1.0||~8.2.0",
@@ -12,6 +12,9 @@
         "magento/module-search": "*",
         "magento/module-reports": "*",
         "smcstylus/module-main-core": ">=1.28.0"
+    },
+    "suggest": {
+        "smcstylus/module-seo-lite": "Search Console card (Google clicks, impressions, CTR, position, opportunities, top searches)"
     },
     "autoload": {
         "files": [
@@ -56,7 +59,7 @@
                 "docs": "https://github.com/smcstylus/magento2-dashboard#readme",
                 "changelog": "https://github.com/smcstylus/magento2-dashboard/blob/main/CHANGELOG.md"
             },
-            "release_date": "2026-11-13",
+            "release_date": "2026-11-16",
             "magento": {
                 "min": "2.4.6",
                 "maxTested": "2.4.6-p15"

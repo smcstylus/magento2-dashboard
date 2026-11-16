@@ -54,7 +54,8 @@ class CardPool
 
     public function isAllowed(CardInterface $card): bool
     {
-        return $this->authorization->isAllowed($card->aclResource());
+        // a card that depends on another module (Search Console on SeoLite) says when it can show at all
+        return $this->authorization->isAllowed($card->aclResource()) && (!method_exists($card, 'isAvailable') || $card->isAvailable());
     }
 
     /**

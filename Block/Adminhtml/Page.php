@@ -25,6 +25,7 @@ use Magento\Framework\Module\Manager as ModuleManager;
 use Magento\Framework\Serialize\Serializer\Json;
 use SMCstylus\Dashboard\Model\Card\CardPool;
 use SMCstylus\Dashboard\Model\Card\Codes;
+use SMCstylus\Dashboard\Model\Card\SearchConsole;
 use SMCstylus\Dashboard\Model\Config;
 use SMCstylus\Dashboard\Model\Prefs;
 use SMCstylus\Dashboard\Model\Query\StoreScope;
@@ -182,6 +183,10 @@ class Page extends Template
                     ? $this->getUrl('smcdashboard/carts/index') : null,
                 'review_load' => $this->canEditReviews() ? $this->getUrl('smcdashboard/review/load') : null,
                 'review_save' => $this->canEditReviews() ? $this->getUrl('smcdashboard/review/save') : null,
+                // 1.12.0 Search Console card: SeoLite's page and its settings, only with SeoLite on
+                'gsc' => $this->moduleManager->isEnabled(SearchConsole::MODULE) ? $this->getUrl('smcseolite/gsc/index') : null,
+                'gsc_settings' => $this->moduleManager->isEnabled(SearchConsole::MODULE)
+                    ? $this->getUrl('adminhtml/system_config/edit', ['section' => 'smc_seolite_tools']) : null,
             ],
             'formKey' => $this->formKey->getFormKey(),
             'prefs' => $prefs,
@@ -303,6 +308,16 @@ class Page extends Template
             'i_open' => 'Open', 'no_insights' => 'Nothing needs your attention right now.',
             'auto' => 'automatic',
             'c_traffic' => 'Traffic', 'c_cloudflare' => 'Cloudflare',
+            'c_gsc' => 'Search Console', 'src_gsc' => 'Data from Google Search Console',
+            'tb_opportunities' => 'Opportunities', 'tb_queries' => 'Top searches',
+            'clicks' => 'Clicks', 'impressions' => 'Impressions', 'ctr' => 'CTR', 'avg_position' => 'Average position', 'position_short' => 'Pos.',
+            'search_query' => 'Search', 'opportunity' => 'Opportunity', 'open_gsc' => 'Open Search Console',
+            'gsc_range' => '%1 – %2 (28 days, Google)', 'gsc_all_pages' => 'All pages in Search Console',
+            'gsc_opp_note' => 'Position %1 to %2 with a CTR under %3: a better title and description can bring clicks.',
+            'gt_product' => 'product', 'gt_category' => 'category', 'gt_cms_page' => 'page',
+            'e_gsc_off' => 'Turn on Search Console in the SeoLite settings to see Google searches here.',
+            'e_gsc_not_fetched' => 'No data yet: SeoLite brings it from Google once a day.',
+            'gsc_no_rows' => 'Nothing here in the last pull from Google.', 'gsc_no_opp' => 'No opportunities in the last pull from Google.',
             'tb_sources' => 'Sources', 'tb_pages' => 'Pages', 'tb_funnel' => 'Funnel', 'tb_devices' => 'Devices', 'tb_geo' => 'Countries and cities',
             'tb_cf_traffic' => 'Traffic and cache', 'tb_security' => 'Security', 'tb_vitals' => 'Real speed', 'tb_errors' => 'Errors',
             'sessions' => 'Sessions', 'users' => 'Users', 'new_users' => 'New users', 'engagement' => 'Engaged', 'avg_session' => 'Average session',

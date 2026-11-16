@@ -127,7 +127,9 @@ class Prefs
         $tabs = [];
         foreach ((array)($in['tabs'] ?? []) as $card => $tab) {
             // "details" is the tab strip of the detail cards (a tab key, not a card code); its value is "card:tab"
-            $pattern = $card === 'details' ? '/^[a-z0-9_]{1,32}(:[a-z0-9_]{0,32})?$/' : '/^[a-z0-9_]{1,32}$/';
+            // "gsc" keeps "tab:store id" (its own store choice)
+            $pattern = $card === 'details' ? '/^[a-z0-9_]{1,32}(:[a-z0-9_]{0,32})?$/'
+                : ($card === 'gsc' ? '/^[a-z0-9_]{1,32}(:\d{1,5})?$/' : '/^[a-z0-9_]{1,32}$/');
             if (($card === 'details' || in_array($card, Codes::ALL, true)) && is_string($tab) && preg_match($pattern, $tab)
                 && ($card !== 'details' || in_array(explode(':', $tab)[0], Codes::ALL, true))) {
                 $tabs[$card] = $tab;

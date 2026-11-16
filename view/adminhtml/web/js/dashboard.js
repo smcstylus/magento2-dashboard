@@ -128,6 +128,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
                 if (sec) { sec.classList.add('smcd-busy'); }
                 var tb = String(state.tabs[code] || ''), extra = {tab: tb};
                 if (code === 'reports') { extra = {tab: tb.split(':')[0], range: tb.split(':')[1] || '12m'}; }
+                if (code === 'gsc') { extra = {tab: tb.split(':')[0], store: tb.split(':')[1] || '0'}; }
                 if (code === 'live') { extra = liveParams(); }
                 if (code === 'money') { extra = moneyParams(); }
                 loadCard(sec, code, null, extra);
@@ -182,8 +183,8 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
             return '<p class="smcd-state">' + esc(text) + (retry ? '<button type="button" class="smcd-btn" data-role="retry">' + esc(t('retry')) + '</button>' : '') + '</p>';
         }
         // where each card's data comes from: an icon in the card's corner, the name on hover (1.5.0)
-        var SOURCES = {traffic: ['ga4'], cloudflare: ['cloudflare'], live: ['magento', 'ga4'], health: ['magento', 'cloudflare']};
-        var SOURCE_ICON = {magento: 'ri-store-2-line', ga4: 'ri-google-fill', cloudflare: 'ri-cloud-fill'};
+        var SOURCES = {traffic: ['ga4'], cloudflare: ['cloudflare'], gsc: ['gsc'], live: ['magento', 'ga4'], health: ['magento', 'cloudflare']};
+        var SOURCE_ICON = {magento: 'ri-store-2-line', ga4: 'ri-google-fill', cloudflare: 'ri-cloud-fill', gsc: 'ri-search-line'};
         function sourceBadge(sec) {
             if (!sec || sec.querySelector(':scope > .smcd-src')) { return; }
             var list = SOURCES[sec.getAttribute('data-card')] || ['magento'];
@@ -237,7 +238,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
             tabs(sec.querySelector('[data-role=tabs]'), function (k) { state.tabs.details = k; save({tabs: state.tabs}); open(k); });
             open(cur);
         }
-        var OWN = ['reports', 'live', 'money'];
+        var OWN = ['reports', 'live', 'money', 'gsc'];
         function sections() { return root.querySelectorAll('.smcd-bento > [data-card]'); }
         // cards that scan the whole period are slower: their own batch, so the fast cards do not wait for them
         var SCAN = ['map', 'hours', 'audience'], generation = {fast: 0, scan: 0};
