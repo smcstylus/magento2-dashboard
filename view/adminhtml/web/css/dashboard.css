@@ -423,6 +423,7 @@ body:has(.smcd[data-layout="full"]) .page-wrapper::before{display:none}
 /* Target > By store */
 .smcd-tsc{margin:0 0 10px}
 .smcd-ts{padding:8px 0;border-top:1px solid var(--card-b)}
+.smcd-tvs{display:block;width:100%;height:auto;margin-top:4px}
 .smcd-tsl{display:grid;grid-template-columns:auto 1fr;gap:0 8px;align-items:baseline;font-size:12.5px;margin:4px 0}
 .smcd-tsl>span{color:var(--ink3)}
 .smcd-tsl>b{text-align:right}

@@ -16,6 +16,7 @@ use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Data\Form\FormKey;
 use Magento\Framework\Locale\ResolverInterface;
 use Magento\Framework\Serialize\Serializer\Json;
+use SMCstylus\Dashboard\Model\Aggregate\Builder;
 use SMCstylus\Dashboard\Model\Config;
 use SMCstylus\Dashboard\Model\Prefs;
 use SMCstylus\Dashboard\Model\Query\Filter;
@@ -28,7 +29,7 @@ class Loader
     public const CACHE_TAG = 'smcstylus_dashboard';
 
     /** Request keys that are not card-specific params. */
-    private const OWN = ['card', 'cards', 'period', 'stores', 'currency', 'tab', 'form_key', 'isAjax', 'key', '_'];
+    private const OWN = ['card', 'cards', 'period', 'stores', 'currency', 'tab', 'form_key', 'isAjax', 'key', '_', 'fresh'];
 
     /** card:tab answers never cached (1.10.0: Money > Today changes with every order and is paged). */
     private const LIVE_TABS = ['money:today'];
@@ -55,6 +56,8 @@ class Loader
     private ScopeConfigInterface $scopeConfig;
     /** @var FormKey */
     private FormKey $formKey;
+    /** @var Builder */
+    private Builder $builder;
 
     /**
      * @param CardPool $pool
@@ -68,6 +71,7 @@ class Loader
      * @param LoggerManager $loggerManager
      * @param ScopeConfigInterface $scopeConfig
      * @param FormKey $formKey
+     * @param Builder $builder
      */
     public function __construct(
         CardPool $pool,
@@ -80,7 +84,8 @@ class Loader
         ResolverInterface $locale,
         LoggerManager $loggerManager,
         ScopeConfigInterface $scopeConfig,
-        FormKey $formKey
+        FormKey $formKey,
+        Builder $builder
     ) {
         $this->pool = $pool;
         $this->prefs = $prefs;
@@ -93,6 +98,7 @@ class Loader
         $this->loggerManager = $loggerManager;
         $this->scopeConfig = $scopeConfig;
         $this->formKey = $formKey;
+        $this->builder = $builder;
     }
 
     /**
@@ -121,6 +127,11 @@ class Loader
             ksort($extra);
             $ttl = $this->config->getCacheSeconds();
             $useCache = $ttl > 0 && $card->cacheable();
+            // 1.13.0: the card's refresh button: today's statistics recalculated now, not at the next cron run
+            if (!empty($params['fresh'])) {
+                $this->builder->rebuildDays([$this->builder->today()]);
+                $useCache = false;
+            }
             $stores = $filter->storeIds;
             sort($stores);
             $key = 'smcdash_' . sha1(implode('|', [

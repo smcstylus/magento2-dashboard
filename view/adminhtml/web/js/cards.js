@@ -149,6 +149,8 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
             body = '<div class="smcd-tsc">' + picker + '</div>'
                 + (cur ? (ringOf ? ringHtml(ringOf, ctx) : '<div class="smcd-ts">' + line(ctx.bucketLabel(d.month, 'month', true), cur.month) + '</div>')
                     + '<div class="smcd-ts">' + line(String(d.year), cur.year) + '</div>'
+                    // 1.13.0: the year month by month, target set against sales reached
+                    + (cur.months && cur.months.some(function (m) { return m.target || m.sales; }) ? '<svg class="smcd-tvs" data-role="tvs"></svg>' : '')
                     + (cur.month.target || cur.year.target ? '' : '<p class="smcd-state"><a href="' + esc(ctx.urls.settings) + '">' + esc(ctx.t('set_target')) + ' →</a></p>') : empty(ctx));
         } else if (tab === 'annual') {
             var max = Math.max.apply(null, (d.months || []).map(function (m) { return Math.max(m.target || 0, m.sales || 0); }).concat([1]));
@@ -164,11 +166,23 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
         } else {
             body = ringHtml(d, ctx);
         }
-        tabbed(sec, 'target', Object.assign({}, d, {tab: tab}), ctx, body);
+        // 1.13.0: recalculates today's statistics and draws the card again, like the Now card's button
+        tabbed(sec, 'target', Object.assign({}, d, {tab: tab}), ctx, body,
+            '<button type="button" class="smcd-refresh" data-role="trefresh" title="' + esc(ctx.t('refresh')) + '" aria-label="' + esc(ctx.t('refresh')) + '"><i class="ri-refresh-line"></i></button>');
+        sec.querySelector('[data-role=trefresh]').addEventListener('click', function () { ctx.reload('target', {fresh: 1}); });
         var pick = function (id) { ctx.savePref({target_store: +id}); R.target(sec, d, ctx); };
         ctx.tabs(sec.querySelector('[data-role=tstore]'), pick);
         var tsel = sec.querySelector('[data-role=tstore-select]');
         if (tsel) { tsel.addEventListener('change', function () { pick(tsel.value); }); }
+        var tvs = sec.querySelector('[data-role=tvs]');
+        if (tvs) {
+            var ms = cur.months;
+            charts.versus(tvs, ctx.root, {
+                buckets: ms.map(function (m) { return m.month; }), target: ms.map(function (m) { return m.target; }), actual: ms.map(function (m) { return m.sales; }),
+                label: function (m, long) { return long ? ctx.bucketLabel(m, 'month', true) : ctx.monthShort(m); }, fmt: ctx.money, ax: ctx.compact, calm: ctx.calm, W: Math.round(tvs.getBoundingClientRect().width) || 300, H: 150,
+                tLabel: ctx.t('target'), aLabel: ctx.t('achieved')
+            });
+        }
         var ring = sec.querySelector('[data-role=ring]'), g = ringOf;
         if (ring && g) {
             charts.ring(ring, ctx.root, {

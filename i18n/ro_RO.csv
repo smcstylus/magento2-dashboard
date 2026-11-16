@@ -582,3 +582,7 @@
 "Search Console (Google, needs SMCstylus SeoLite)","Search Console (Google, cere SMCstylus SeoLite)"
 "Nothing here in the last pull from Google.","Nimic aici în ultima preluare de la Google."
 "No opportunities in the last pull from Google.","Nicio oportunitate în ultima preluare de la Google."
+"Update Sales on Every Order","Actualizează vânzările la fiecare comandă"
+"Each saved order (new, changed, refunded) recalculates the statistics of its day at once, and the Target card refreshes by itself at the live refresh interval. No: they are recalculated every 15 minutes, or with the card's refresh button.","Fiecare comandă salvată (nouă, modificată, rambursată) recalculează imediat statisticile zilei ei, iar cardul Obiectiv se actualizează singur la intervalul de reîmprospătare live. Nu: se recalculează la fiecare 15 minute sau cu butonul de reîmprospătare al cardului."
+"90 days","90 de zile"
+"180 days","180 de zile"

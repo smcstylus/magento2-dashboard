@@ -16,7 +16,7 @@ use SMCstylus\Dashboard\Model\Rate\RateRepository;
 
 final class Filter
 {
-    public const PERIODS = ['24h', '7d', '1m', '1y', '2y'];
+    public const PERIODS = ['24h', '7d', '1m', '90d', '180d', '1y', '2y'];
     public const DEFAULT_PERIOD = '1m';
 
     /** @var string */

@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.13.0] - 2026-11-16
+
+### Added
+- Target card: a refresh button in the header, like the Now card's. It recalculates today's statistics at once and draws the card again (the answer is never taken from the card cache), instead of waiting for the next 15-minute cron run.
+- Target card, By store tab: a chart under the year line with every month of the year, the target set (outlined bar) and the sales reached (filled bar, green once the target is met), with the amounts and the percentage on hover.
+- Periods 90 days and 180 days in the top bar, after 30 days (by day, compared with the 90 or 180 days before). Google Analytics and Cloudflare cards use their 30-day range for 90 days and their 12-month range for 180 days.
+- New setting Stores, Carts and Live › Update Sales on Every Order, on by default. Each saved order (new, changed, refunded; storefront, admin, API or cron) recalculates the statistics of its day right after it is saved; a failure there is only logged and never affects the order (the 15-minute cron catches the day up). While it is on, the Target card asks again at the live refresh interval and redraws only when its figures changed. Off: the statistics follow the cron, or the refresh button.
+
 ## [1.12.0] - 2026-11-16
 
 ### Added

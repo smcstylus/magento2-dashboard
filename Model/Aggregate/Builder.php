@@ -147,6 +147,12 @@ class Builder
         return $min ? $this->localDay((string)$min) : null;
     }
 
+    /** Local day of an order created at the given UTC time; today when it has none yet (an order being placed). */
+    public function dayOf(?string $utcTime): string
+    {
+        return $utcTime ? $this->localDay($utcTime) : $this->today();
+    }
+
     public function today(): string
     {
         return (new \DateTimeImmutable('now', $this->timezone()))->format('Y-m-d');

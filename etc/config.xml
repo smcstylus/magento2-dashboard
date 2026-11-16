@@ -36,6 +36,7 @@
                 <stock_days_warning>10</stock_days_warning>
                 <abandoned_cart_minutes>60</abandoned_cart_minutes>
                 <live_poll_seconds>30</live_poll_seconds>
+                <realtime>1</realtime>
             </signals>
         </smc_dashboard>
     </default>

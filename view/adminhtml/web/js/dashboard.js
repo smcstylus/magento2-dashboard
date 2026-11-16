@@ -22,7 +22,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
         ['customers', 'new', 't_new'], ['customers', 'top', 't_top'], ['search', '', 't_search']];
 
     return function (config, element) {
-        var root = element, prefs = config.prefs, last = {}, liveTimer = null, saveTimer = null, pending = {};
+        var root = element, prefs = config.prefs, last = {}, liveTimer = null, targetTimer = null, saveTimer = null, pending = {};
         var lastActive = Date.now(), IDLE_MS = 600000;
         // tabs must be an object: PHP sends an empty map as [], and keys set on an array are lost by JSON.stringify
         var state = {period: prefs.period, stores: prefs.stores, currency: prefs.currency, tabs: Object.assign({}, prefs.tabs)};
@@ -115,6 +115,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
             post: function (url, data) { return post(url, data); },
             pct: function (v) { return num1F.format(+v || 0) + '%'; },
             periodShort: function () { return t('p_' + state.period); },
+            monthShort: function (ym) { return ymd(ym).toLocaleDateString(locale, {month: 'short', timeZone: 'UTC'}); },
             bucketLabel: bucketLabel, weekday: weekday, ago: ago, statusColor: statusColor,
             dateShort: function (iso) { var d = new Date(iso); return isFinite(d) ? d.toLocaleDateString(locale, {day: '2-digit', month: '2-digit', year: 'numeric', timeZone: config.timezone}) : ''; },
             monthName: function (ym) { return ymd(ym + '-01').toLocaleDateString(locale, {month: 'long', year: 'numeric', timeZone: 'UTC'}); },
@@ -123,7 +124,8 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
             pref: function (key) { return prefs[key]; },
             savePref: function (change) { save(change); },
             setTab: function (card, tab) { state.tabs[card] = tab; save({tabs: state.tabs}); },
-            reload: function (code) {
+            /** `more`: extra request params (1.13.0: {fresh: 1} recalculates today's statistics first). */
+            reload: function (code, more) {
                 var sec = root.querySelector('[data-card="' + code + '"]');
                 if (sec) { sec.classList.add('smcd-busy'); }
                 var tb = String(state.tabs[code] || ''), extra = {tab: tb};
@@ -131,7 +133,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
                 if (code === 'gsc') { extra = {tab: tb.split(':')[0], store: tb.split(':')[1] || '0'}; }
                 if (code === 'live') { extra = liveParams(); }
                 if (code === 'money') { extra = moneyParams(); }
-                loadCard(sec, code, null, extra);
+                loadCard(sec, code, null, Object.assign(extra, more));
             },
             /** One page of the Now card's list (1.9.0) with the user's settings plus `extra` (before, loaded). */
             liveFeed: function (extra) { return getCard('live', Object.assign(liveParams(), extra)); },
@@ -292,7 +294,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
             if (box) { box.remove(); }
             if (!tot || tot.period.orders > 0 || !config.lastOrderAt) { return; }
             var age = (Date.now() - new Date(config.lastOrderAt).getTime()) / 86400000;
-            var pick = age <= 7 ? '7d' : age <= 30 ? '1m' : age <= 365 ? '1y' : '2y';
+            var pick = age <= 7 ? '7d' : age <= 30 ? '1m' : age <= 90 ? '90d' : age <= 180 ? '180d' : age <= 365 ? '1y' : '2y';
             var note = document.createElement('div');
             note.className = 'smcd-note';
             note.setAttribute('data-role', 'empty-note');
@@ -315,6 +317,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
 
         // ---------- live ----------
         function startLive() {
+            startTarget();
             clearInterval(liveTimer);
             var sec = root.querySelector('[data-card="live"]');
             if (!sec || sec.hidden || !prefs.live) { return; }
@@ -329,11 +332,24 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
             }, Math.max(5, config.livePoll) * 1000);
         }
 
+        /** 1.13.0, with real-time updates on: the Target card asks again at the live interval and redraws only when its answer changed. */
+        function startTarget() {
+            clearInterval(targetTimer);
+            var sec = root.querySelector('[data-card="target"]');
+            if (!sec || sec.hidden || !config.realtime) { return; }
+            targetTimer = setInterval(function () {
+                if (document.hidden || !last.target || Date.now() - lastActive > IDLE_MS) { return; }
+                getCard('target', {tab: String(state.tabs.target || '')}).then(function (j) {
+                    if (j.ok && last.target && JSON.stringify(j.data) !== JSON.stringify(last.target.data)) { renderInto(sec, 'target', j.data); }
+                });
+            }, Math.max(5, config.livePoll) * 1000);
+        }
+
         // ---------- top bar ----------
         function top() {
             var h = new Date().getHours(), greet = t(h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening', config.user);
             var date = new Date().toLocaleDateString(locale, {weekday: 'long', day: 'numeric', month: 'long', timeZone: config.timezone});
-            var periods = ['24h', '7d', '1m', '1y', '2y'].map(function (p) {
+            var periods = ['24h', '7d', '1m', '90d', '180d', '1y', '2y'].map(function (p) {
                 return '<button type="button" data-tab="' + p + '"' + (p === state.period ? ' class="on"' : '') + '>' + esc(t('p_' + p)) + '</button>';
             }).join('');
             var stores = config.stores, sel = state.stores[0] || 0, storeUi;

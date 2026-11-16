@@ -263,6 +263,12 @@ class Config
         return max(1, (int)$this->value('signals/abandoned_cart_minutes'));
     }
 
+    /** 1.13.0: every saved order recalculates the statistics of its day at once (else only the cron, every 15 minutes). */
+    public function isRealtime(): bool
+    {
+        return (bool)$this->value('signals/realtime');
+    }
+
     public function getLivePollSeconds(): int
     {
         return max(5, (int)$this->value('signals/live_poll_seconds'));

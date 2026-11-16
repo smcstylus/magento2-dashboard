@@ -322,6 +322,44 @@ define([], function () {
         });
     }
 
+    /**
+     * Target against reached, one pair per bucket (1.13.0): the target as an outlined bar, the reached part filled over it
+     * (--good once the target is met). o: {buckets, target:[], actual:[] (null = still to come), label, fmt, ax, W, H, calm, tLabel, aLabel}
+     */
+    function versus(svg, root, o) {
+        svg.innerHTML = '';
+        var W = o.W || 520, H = o.H || 170, L = 46, T = 8, n = o.buckets.length;
+        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+        var axis = xAxis(svg, root, o.buckets.map(function (b) { return o.label(b); }), (W - L) / Math.max(n, 1), H), B = axis.B;
+        var mx = niceMax(Math.max.apply(null, o.target.concat(o.actual).map(function (v) { return +v || 0; }).concat([0])));
+        var y = function (v) { return T + (H - T - B) * (1 - v / mx); }, gw = (W - L) / n, bw = Math.min(26, gw * 0.62);
+        for (var k = 0; k <= 2; k++) {
+            var gv = mx / 2 * k;
+            el('line', {x1: L, x2: W, y1: y(gv), y2: y(gv), stroke: css(root, '--grid')}, svg);
+            el('text', {x: L - 8, y: y(gv) + 4, 'text-anchor': 'end', 'font-size': 11, fill: css(root, '--ink3')}, svg).textContent = o.ax(gv);
+        }
+        o.buckets.forEach(function (b, i) {
+            var x = L + i * gw + (gw - bw) / 2, t = o.target[i], a = o.actual[i], g = el('g', {}, svg);
+            if (t) { el('rect', {x: x, y: y(t), width: bw, height: Math.max(0, y(0) - y(t)), rx: 3, fill: 'none', stroke: css(root, '--muted'), 'stroke-dasharray': '3 3'}, g); }
+            if (a) {
+                var r = el('rect', {x: x + 3, y: y(a), width: Math.max(1, bw - 6), height: Math.max(0, y(0) - y(a)), rx: 2, fill: css(root, t && a >= t ? '--good' : '--a2')}, g);
+                if (!o.calm) {
+                    r.style.transformOrigin = '0 ' + y(0) + 'px';
+                    r.style.transform = 'scaleY(0)';
+                    r.style.transition = 'transform .9s cubic-bezier(.23,1,.32,1) ' + (i * 40) + 'ms';
+                    requestAnimationFrame(function () { requestAnimationFrame(function () { r.style.transform = 'none'; }); });
+                }
+            }
+            var hit = el('rect', {x: L + i * gw, y: 0, width: gw, height: H - B, fill: 'transparent'}, g);
+            hit.addEventListener('mousemove', function (e) {
+                showTip(e, '<b>' + esc(o.label(b, true)) + '</b><br>' + esc(o.tLabel) + ': ' + (t ? esc(o.fmt(t)) : '—') + '<br>' + esc(o.aLabel) + ': '
+                    + (a === null || a === undefined ? '—' : esc(o.fmt(a)) + (t ? ' · ' + Math.round(a / t * 100) + '%' : '')));
+            });
+            hit.addEventListener('mouseleave', hideTip);
+            axis.draw(x + bw / 2, o.label(b));
+        });
+    }
+
     /** Several lines on one axis (same unit), points with tooltips. o: {buckets, series:[{label, values}], fmt, ax, label, calm} */
     function lines(svg, root, o) {
         svg.innerHTML = '';
@@ -353,5 +391,5 @@ define([], function () {
         });
     }
 
-    return {el: el, esc: esc, css: css, stacked: stacked, lines: lines, showTip: showTip, hideTip: hideTip, area: area, ring: ring, spark: spark, flowLine: flowLine, map: map};
+    return {el: el, esc: esc, css: css, stacked: stacked, versus: versus, lines: lines, showTip: showTip, hideTip: hideTip, area: area, ring: ring, spark: spark, flowLine: flowLine, map: map};
 });

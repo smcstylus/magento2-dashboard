@@ -197,6 +197,7 @@ class Page extends Template
             'storeSelector' => $this->storeScope->selectorMode(),
             'currencies' => $this->storeScope->currencies(),
             'livePoll' => $this->config->getLivePollSeconds(),
+            'realtime' => $this->config->isRealtime(),
             'lastRun' => $last ? gmdate('c', (int)$last) : null,
             'lastOrderAt' => $this->lastOrderAt(),
             'locale' => str_replace('_', '-', $this->localeResolver->getLocale()),
@@ -243,7 +244,7 @@ class Page extends Template
         $s = [
             'morning' => 'Good morning, %1', 'afternoon' => 'Good afternoon, %1', 'evening' => 'Good evening, %1',
             'subline' => '%1 · %2 stores · amounts in %3',
-            'p_24h' => '24h', 'p_7d' => '7 days', 'p_1m' => '30 days', 'p_1y' => '1 year', 'p_2y' => '2 years',
+            'p_24h' => '24h', 'p_7d' => '7 days', 'p_1m' => '30 days', 'p_90d' => '90 days', 'p_180d' => '180 days', 'p_1y' => '1 year', 'p_2y' => '2 years',
             'all_stores' => 'All stores', 'store' => 'Store', 'currency' => 'Currency',
             'recalculate' => 'Recalculate', 'updated' => 'Updated %1', 'never' => 'not calculated yet',
             'customise' => 'Customise', 'close' => 'Close', 'reports' => 'Advanced Reporting',

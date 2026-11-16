@@ -18,6 +18,8 @@ class PeriodResolver
         '24h' => ['hour', 'hour', 24, 'Y-m-d H:00'],
         '7d' => ['day', 'day', 7, 'Y-m-d'],
         '1m' => ['day', 'day', 30, 'Y-m-d'],
+        '90d' => ['day', 'day', 90, 'Y-m-d'],
+        '180d' => ['day', 'day', 180, 'Y-m-d'],
         '1y' => ['month', 'month', 12, 'Y-m'],
         '2y' => ['month', 'month', 24, 'Y-m'],
     ];

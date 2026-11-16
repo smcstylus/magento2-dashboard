@@ -193,9 +193,11 @@ class Target extends AbstractCard
             $sid = $id === 0 ? null : $id;
             $mTarget = $this->config->getMonthlyTarget(null, $now->format('Y-m'), $sid);
             $yTarget = null;
+            $monthTargets = [];
             for ($m = 1; $m <= 12; $m++) {
                 $t = $this->config->getMonthlyTarget(null, sprintf('%04d-%02d', $year, $m), $sid);
                 $yTarget = $t === null ? $yTarget : ($yTarget ?? 0.0) + $t;
+                $monthTargets[$m] = $t;
             }
             $month = $this->sales($filter, $now->format('Y-m-01'), $today, $id);
             $ytd = $this->sales($filter, $year . '-01-01', $today, $id);
@@ -217,6 +219,8 @@ class Target extends AbstractCard
                 'year' => ['target' => $ytv, 'sales' => $ytd['total'], 'pct' => $ytv ? $ytd['total'] / $ytv * 100 : null],
                 // 1.8.0: the store drawn like the Monthly tab
                 'monthly' => $this->monthly($filter, null, $id),
+                // 1.13.0: the year month by month (target set, sales reached) for the chart under the year line
+                'months' => $this->months($filter, $year, $id, $monthTargets, $warnings),
             ];
         }
         return [
@@ -227,6 +231,45 @@ class Target extends AbstractCard
             'any_target' => $any,
             'warnings' => array_values(array_unique($warnings)),
         ];
+    }
+
+    /**
+     * Every month of the year: its target (null without one) and its net sales (null for the months still to come).
+     *
+     * @param array<int, float|null> $targets target per month number, in the default display currency
+     * @param string[] $warnings
+     * @return array<int, array{month: string, target: float|null, sales: float|null}>
+     */
+    private function months(Filter $filter, int $year, int $storeId, array $targets, array &$warnings): array
+    {
+        $current = (int)$filter->now->format('Y') === $year ? (int)$filter->now->format('n') : 12;
+        $rows = $this->resource->getConnection()->fetchAll(
+            'SELECT day, currency, SUM(grand_total - refunded) amount FROM ' . $this->table('smcstylus_dashboard_daily')
+            . ' WHERE day >= ? AND day <= ?' . ($storeId === 0 ? '' : ' AND store_id = ' . $storeId) . ' GROUP BY day, currency',
+            [$year . '-01-01', $filter->now->format('Y-m-d')]
+        );
+        $byMonth = [];
+        foreach ($rows as $r) {
+            $byMonth[(int)substr((string)$r['day'], 5, 2)][] = ['day' => (string)$r['day'], 'currency' => (string)$r['currency'], 'amount' => (float)$r['amount']];
+        }
+        $today = $filter->now->format('Y-m-d');
+        $out = [];
+        for ($m = 1; $m <= 12; $m++) {
+            $sales = null;
+            if ($m <= $current) {
+                $sum = $this->converter->sum($byMonth[$m] ?? [], $filter->currency);
+                $warnings = array_merge($warnings, $sum['warnings']);
+                $sales = $sum['total'];
+            }
+            $target = null;
+            if ($targets[$m] !== null) {
+                $conv = $this->target($targets[$m], $today, $filter);
+                $warnings = array_merge($warnings, $conv['warnings']);
+                $target = $conv['warnings'] ? null : $conv['total'];
+            }
+            $out[] = ['month' => sprintf('%04d-%02d', $year, $m), 'target' => $target, 'sales' => $sales];
+        }
+        return $out;
     }
 
     /**

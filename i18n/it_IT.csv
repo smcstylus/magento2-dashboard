@@ -582,3 +582,7 @@
 "Search Console (Google, needs SMCstylus SeoLite)","Search Console (Google, richiede SMCstylus SeoLite)"
 "Nothing here in the last pull from Google.","Niente qui nell'ultimo recupero da Google."
 "No opportunities in the last pull from Google.","Nessuna opportunità nell'ultimo recupero da Google."
+"Update Sales on Every Order","Aggiorna le vendite a ogni ordine"
+"Each saved order (new, changed, refunded) recalculates the statistics of its day at once, and the Target card refreshes by itself at the live refresh interval. No: they are recalculated every 15 minutes, or with the card's refresh button.","Ogni ordine salvato (nuovo, modificato, rimborsato) ricalcola subito le statistiche del suo giorno, e la scheda Obiettivo si aggiorna da sola all’intervallo di aggiornamento in tempo reale. No: vengono ricalcolate ogni 15 minuti, o con il pulsante di aggiornamento della scheda."
+"90 days","90 giorni"
+"180 days","180 giorni"

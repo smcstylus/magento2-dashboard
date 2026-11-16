@@ -40,7 +40,7 @@ attention today.
 | --- | --- |
 | 📊 **Everything the old dashboard had** | Lifetime sales, average order, revenue, tax, shipping and quantity, the orders / amounts chart (24 h to 2 years), last orders, bestsellers, most viewed, new and top customers, last and top search terms — plus top categories and products without sales in 90 days; product names open the product on the shop, a pencil opens it in the admin. |
 | 💱 **One currency** | Stores with different base currencies are converted at the rate of the order day (European Central Bank history, Magento rates or your own list); each user picks the currency to read. An Exchange rates tab shows the rate in use, its day and source, the change in 30 days and a trend line. |
-| 🧭 **What needs attention** | Targets by month with a monthly view and forecast, a year view month by month and each store drawn like the monthly view, automatic insights (stuck orders, searches with no result, stock running out, products taking off, abandoned carts), order flow by status, paid orders not shipped. |
+| 🧭 **What needs attention** | Targets by month with a monthly view and forecast (updated with every order, or with the card's refresh button), a year view month by month and each store drawn like the monthly view with a month-by-month chart of target against sales, automatic insights (stuck orders, searches with no result, stock running out, products taking off, abandoned carts), order flow by status, paid orders not shipped. |
 | 🗺️ **Where and when** | Today's sales item by item (country, buyer as first name and initial, group, product, quantity, amount) with the day's subtotal, sales map (zoom and drag), buying hours by weekday, top cities, new vs returning customers, coupons, refunds, payment and shipping methods, customer groups, categories. |
 | ⭐ **Reviews** | Reviews to approve, edited in a pop-up (status, store views, texts, star ratings; approve or delete in one click), and scores per store: average stars, 1–5 spread, approved and waiting; with SMCstylus Reviews also the shop reply, verified buyers, helpful votes and photos. |
 | 📈 **Advanced reports** | Sales by store, categories, new vs returning customers, payments, cart-to-order funnel, retention by month, refunds and delivery times over 6 months, 12 months or 3 years. |
@@ -135,6 +135,7 @@ plus a nightly pass).
 | Order Flow: statuses, stuck after (days), per status, statuses that need no shipping, delivered status | the statuses of new, pending payment, payment review, processing and on hold; 7 days; none |
 | Critical stock at or below / stock lasts less than (days) | 5 / 10 |
 | Cart abandoned after (minutes) / live refresh (seconds) | 60 / 30 |
+| Update Sales on Every Order | Yes (a saved order recalculates its day at once and the Target card refreshes by itself; No: every 15 minutes or with the card's refresh button) |
 
 **Google Analytics and Cloudflare** (same page, optional)
 

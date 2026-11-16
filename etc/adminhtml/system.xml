@@ -136,6 +136,11 @@
                     <validate>required-entry validate-digits validate-greater-than-zero</validate>
                     <comment>Only while the dashboard tab is visible.</comment>
                 </field>
+                <field id="realtime" translate="label comment" type="select" sortOrder="50" showInDefault="1" canRestore="1">
+                    <label>Update Sales on Every Order</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Each saved order (new, changed, refunded) recalculates the statistics of its day at once, and the Target card refreshes by itself at the live refresh interval. No: they are recalculated every 15 minutes, or with the card's refresh button.</comment>
+                </field>
             </group>
             <group id="integrations" translate="label comment" sortOrder="60" showInDefault="1">
                 <label>Google Analytics and Cloudflare</label>

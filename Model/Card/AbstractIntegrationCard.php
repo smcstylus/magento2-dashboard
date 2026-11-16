@@ -20,7 +20,7 @@ use SMCstylus\Dashboard\Model\Query\PeriodResolver;
 abstract class AbstractIntegrationCard extends AbstractCard
 {
     private const RANGES = ['7d', '30d', '12m'];
-    private const BY_PERIOD = ['24h' => '7d', '7d' => '7d', '1m' => '30d', '1y' => '12m', '2y' => '12m'];
+    private const BY_PERIOD = ['24h' => '7d', '7d' => '7d', '1m' => '30d', '90d' => '30d', '180d' => '12m', '1y' => '12m', '2y' => '12m'];
 
     /** @var Config */
     protected Config $config;
