@@ -435,7 +435,7 @@ body:has(.smcd[data-layout="full"]) .page-wrapper::before{display:none}
 .smcd-src i{cursor:help}
 .smcd-t:hover .smcd-src{opacity:.9}
 /* the Target card keeps its height: long tabs (Annual) scroll inside */
-.smcd-bento>[data-card="target"] .smcd-pane{max-height:300px;overflow-y:auto;scrollbar-width:thin}
+.smcd-bento>[data-card="target"] .smcd-pane{max-height:300px;overflow-y:auto;scrollbar-width:thin;scrollbar-gutter:stable;padding-right:10px}
 
 /* ---------- 1.8.0 ---------- */
 .smcd-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -566,7 +566,7 @@ html.smcd-noscroll{overflow:hidden}
 .smcd .smcd-lchip.on b{color:inherit}
 .smcd .smcd-lchip[disabled]{opacity:.45;cursor:default;border-color:var(--card-b)}
 .smcd[data-theme="classic"] .smcd-lchip{border-radius:0}
-.smcd-evlist{position:relative;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.smcd-evlist{position:relative;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable;padding-right:10px}
 .smcd-evlist .smcd-ev:first-child{border-top:0}
 .smcd-evlist:focus-visible,.smcd .smcd-lchip:focus-visible,.smcd .smcd-lnew:focus-visible,.smcd-mtabs button:focus-visible{outline:2px solid var(--a1);outline-offset:2px}
 .smcd-lfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;border-top:1px solid var(--card-b);padding-top:8px}
@@ -575,7 +575,7 @@ html.smcd-noscroll{overflow:hidden}
 .smcd-lfoot .smcd-lmore{margin-left:auto;padding:6px 12px;font-size:12.5px}
 .smcd .smcd-lnew{font:600 11.5px var(--font);padding:4px 10px;border-radius:999px;border:0;background:var(--a1);color:#fff;cursor:pointer;box-shadow:none;margin:0;min-width:0}
 /* 1.10.0: Money > Today — list height set in JS (visible rows), scrolls beyond; subtotal of the whole day under it */
-.smcd-tlist{position:relative;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.smcd-tlist{position:relative;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable;padding-right:10px}
 .smcd-tlist:focus-visible{outline:2px solid var(--a1);outline-offset:2px}
 .smcd-tlist .smcd-tbl{margin-top:0}
 .smcd-tlist td:first-child{white-space:nowrap}

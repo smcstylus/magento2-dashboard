@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.13.1] - 2026-11-16
+
+### Fixed
+- Target card, the Now list and Money › Today: the figures no longer touch the scrollbar; the scrolling area keeps room for it and a small gap on the right.
+
 ## [1.13.0] - 2026-11-16
 
 ### Added
