@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.14.0] - 2026-11-23
+
+### Added
+- Traffic card: an Unassigned tab with the share of Google Analytics sessions whose channel is Unassigned: per row the Unassigned sessions, all sessions and the percentage, newest first. A Day / Week / Month switch groups the rows by day, by week (Monday to Sunday) or by month; the period that is still running is marked “in progress”. Under the table: the share of the last 7 complete days and the day with the highest share.
+- New optional setting Stores > Configuration > SMCstylus > Dashboard > Google Analytics and Cloudflare > Unassigned reference date (YYYY-MM-DD, shown when Google Analytics is on): the date something changed in the tracking. When it falls inside the period shown, the table gets a “Reference date” line at that point, the last-7-days line adds the share before that date, and a line says whether the share went down, up or stayed the same since then (with both percentages, once there are at least 3 complete days on each side).
+- When the SMCstylus GoogleTagManager diagnostics table has rows for those days, the Day view gets one more column: the share of pages without a hit that opens a session. Without that data the column does not appear.
+- Google Analytics sessions with the source `smctest` (test traffic) are left out of this tab.
+
 ## [1.13.1] - 2026-11-16
 
 ### Fixed

@@ -284,6 +284,14 @@ class Config
         return preg_replace('/\D+/', '', (string)$this->value('integrations/ga4_property_id')) ?? '';
     }
 
+    /** 1.14.0: the Traffic › Unassigned reference date (YYYY-MM-DD, a real calendar day), else null. */
+    public function getGa4UnassignedMarker(): ?string
+    {
+        $v = trim((string)$this->value('integrations/ga4_unassigned_marker'));
+        $d = preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $v) : false;
+        return $d !== false && $d->format('Y-m-d') === $v ? $v : null;
+    }
+
     /**
      * The Google service-account key shared by every SMCstylus module (MainCore > Google, 1.11.0); null when missing
      * or not a usable key.

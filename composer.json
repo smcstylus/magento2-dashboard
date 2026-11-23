@@ -2,7 +2,7 @@
     "name": "smcstylus/module-dashboard",
     "description": "SMCstylus Dashboard (Magento 2) – a modern admin dashboard that replaces the standard one: everything it showed plus monthly target, insights, order flow, sales map, critical stock, buying hours, live activity and store health, with five themes, per-user settings, display currency and permissions per card.",
     "type": "magento2-module",
-    "version": "1.13.1",
+    "version": "1.14.0",
     "license": "MIT",
     "require": {
         "php": "~8.1.0||~8.2.0",

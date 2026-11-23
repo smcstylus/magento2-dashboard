@@ -163,6 +163,11 @@
                     <comment>Tests the saved property with the Google service account key of Main Core > Google (one key for every SMCstylus module; add its e-mail as Viewer on the property): save first.</comment>
                     <depends><field id="ga4_enabled">1</field></depends>
                 </field>
+                <field id="ga4_unassigned_marker" translate="label comment" type="text" sortOrder="45" showInDefault="1">
+                    <label>Unassigned reference date</label>
+                    <comment>Optional, YYYY-MM-DD. The date something changed in your tracking (for example a tag manager switch). The Traffic › Unassigned tab then splits the table and shows averages before and after it.</comment>
+                    <depends><field id="ga4_enabled">1</field></depends>
+                </field>
                 <field id="cloudflare_enabled" translate="label" type="select" sortOrder="50" showInDefault="1" canRestore="1">
                     <label>Cloudflare</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>

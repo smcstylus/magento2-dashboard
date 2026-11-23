@@ -267,16 +267,18 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
         }).join('') + '</tr></thead><tbody>' + trs(cols, rows) + '</tbody></table>';
     }
 
+    /** A row is a list of cell HTML strings, or a ready `<tr>` string (a separator) taken as is.
+     *  The fade-in stagger stops at row 20, so a long table (a year of days) shows at once. */
     function trs(cols, rows) {
         return rows.map(function (r, i) {
-            return '<tr style="--r:' + i + '">' + r.map(function (cell, j) {
+            return typeof r === 'string' ? r : '<tr style="--r:' + Math.min(i, 20) + '">' + r.map(function (cell, j) {
                 return '<td' + (cols[j].r ? ' class="r num"' : '') + '>' + cell + '</td>';
             }).join('') + '</tr>';
         }).join('');
     }
 
     function bar(v, max, i) {
-        return '<span class="smcd-mbar" style="width:' + Math.max(4, Math.round(70 * v / (max || 1))) + 'px;animation-delay:' + (i * 40 + 150) + 'ms"></span>';
+        return '<span class="smcd-mbar" style="width:' + Math.max(4, Math.round(70 * v / (max || 1))) + 'px;animation-delay:' + (Math.min(i, 20) * 40 + 150) + 'ms"></span>';
     }
 
     /** Column chart under a list, one bar per row in the list's order; the bar label is a short name, the tooltip the full one. */
@@ -631,7 +633,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
         audience: ['returning', 'newsletter', 'cities'],
         todo: ['unshipped', 'returns'],
         target: ['monthly', 'annual', 'stores'],
-        traffic: ['sources', 'pages', 'funnel', 'devices', 'geo', 'products'],
+        traffic: ['sources', 'pages', 'funnel', 'devices', 'geo', 'products', 'unassigned'],
         cloudflare: ['cf_traffic', 'security', 'vitals', 'errors', 'urls'],
         gsc: ['pages', 'opportunities', 'queries']
     };
@@ -886,6 +888,76 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
         return d.fetched_at ? '<p class="smcd-warn" style="color:var(--ink3)">' + esc(ctx.t('updated_at', ctx.ago(d.fetched_at))) + (d.range ? ' · ' + esc(ctx.t('range_used', d.range)) : '') + '</p>' : '';
     }
 
+    // ---------- Traffic > Unassigned (1.14.0): share of Unassigned sessions per day / week / month ----------
+    var UGRAINS = ['day', 'week', 'month'];
+    var UGRAIN = 'day'; // grain on screen, kept while the page is open so a re-render does not reset it (not saved)
+
+    /** Key of the period that holds `day` (YYYY-MM-DD): the day itself, its Monday, or its month (YYYY-MM). */
+    function grainKey(day, g) {
+        if (g !== 'week') { return g === 'month' ? day.slice(0, 7) : day; }
+        var d = new Date(day + 'T00:00:00Z');
+        d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);
+        return d.toISOString().slice(0, 10);
+    }
+
+    function grainLabel(k, g, ctx) {
+        if (g === 'month') { return esc(ctx.monthName(k)); }
+        var d = new Date(k + 'T00:00:00Z');
+        if (g === 'day') { return esc(k) + ' <small>' + esc(ctx.weekday((d.getUTCDay() + 6) % 7, true)) + '</small>'; }
+        d.setUTCDate(d.getUTCDate() + 6);
+        return esc(k + ' – ' + d.toISOString().slice(0, 10));
+    }
+
+    /** One table per grain; the diag column only on days (the only rows that carry it), the marker as a separator row. */
+    function unassignedTable(rows, g, d, ctx) {
+        var diag = g === 'day' && d.diag !== null && d.diag !== undefined;
+        var cols = [{h: ctx.t('grain_' + g)}, {h: ctx.t('unassigned_sessions'), r: 1}, {h: ctx.t('total_sessions'), r: 1}, {h: ctx.t('unassigned_pct'), r: 1}]
+            .concat(diag ? [{h: ctx.t('diag_no_session_hit'), r: 1}] : []);
+        var cells = rows.map(function (r, i) {
+            return [grainLabel(r.k, g, ctx) + (r.open ? ' <small>· ' + esc(ctx.t('period_open')) + '</small>' : ''),
+                esc(ctx.int(r.unassigned)), esc(ctx.int(r.total)), bar(r.pct, 100, i) + esc(ctx.pct(r.pct))]
+                .concat(diag ? [r.diag_pct === null || r.diag_pct === undefined ? '—' : esc(ctx.pct(r.diag_pct))] : []);
+        });
+        if (/^\d{4}-\d\d-\d\d$/.test(d.marker || '')) {
+            // rows are newest first: the line goes above the first period that starts before the marker's period
+            var mk = grainKey(d.marker, g), at = rows.findIndex(function (r) { return r.k < mk; });
+            if (at > 0) {
+                cells.splice(at, 0, '<tr class="smcd-umark"><td colspan="' + cols.length + '">' + esc(ctx.t('ref_date')) + ' · ' + esc(d.marker) + '</td></tr>');
+            }
+        }
+        return table(cols, cells);
+    }
+
+    function unassignedInsight(x, d, ctx) {
+        var n = function (v) { return ctx.num1(v); }, text, color = 'var(--ink2)';
+        switch (x.key) {
+        case 'recent_avg':
+            text = ctx.t('in_ins_recent', n(x.a)) + (x.b !== null && x.b !== undefined && d.marker ? ' · ' + ctx.t('in_ins_before', d.marker, n(x.b)) : '');
+            break;
+        case 'peak_day':
+            text = ctx.t('in_ins_peak', x.d, n(x.a));
+            break;
+        case 'trend':
+            if (!d.marker || ['down', 'up', 'flat'].indexOf(x.d) < 0) { return ''; }
+            text = ctx.t('in_ins_' + x.d, d.marker) + ' (' + ctx.pct(x.b) + ' → ' + ctx.pct(x.a) + ')';
+            color = {down: 'var(--good)', up: 'var(--warn)', flat: 'var(--ink3)'}[x.d];
+            break;
+        default: return '';
+        }
+        return '<p class="smcd-warn" style="color:' + color + '">' + esc(text) + '</p>';
+    }
+
+    function unassignedBody(d, ctx) {
+        var by = d.by || {};
+        if (!(by.day || []).length) { return empty(ctx, 'unassigned_empty'); }
+        if (UGRAINS.indexOf(UGRAIN) < 0) { UGRAIN = 'day'; }
+        return '<div class="smcd-ugrain"><span class="smcd-seg" data-role="ugrain"><i class="smcd-pill"></i>' + UGRAINS.map(function (g) {
+            return '<button type="button" data-tab="' + g + '"' + (g === UGRAIN ? ' class="on"' : '') + '>' + esc(ctx.t('grain_' + g)) + '</button>';
+        }).join('') + '</span></div>' + UGRAINS.map(function (g) {
+            return '<div data-grain="' + g + '"' + (g === UGRAIN ? '' : ' hidden') + '>' + unassignedTable(by[g] || [], g, d, ctx) + '</div>';
+        }).join('') + (d.insights || []).map(function (x) { return unassignedInsight(x, d, ctx); }).join('');
+    }
+
     R.traffic = function (sec, d, ctx) {
         var tab = d.tab || 'sources', body;
         if (d.empty) { body = emptyExt(d, ctx); } else {
@@ -933,6 +1005,9 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
                     return [flag(r.iso2, ctx) + esc(r.city) + ' <small>' + esc(r.country) + '</small>', esc(ctx.int(r.sessions))];
                 })) + '</div></div>';
                 break;
+            case 'unassigned':
+                body += unassignedBody(d, ctx);
+                break;
             default:
                 rows = d.rows || []; max = Math.max.apply(null, rows.map(function (r) { return r.sessions; }).concat([1]));
                 var conv = function (r) { return r.sessions ? esc(ctx.pct(r.purchases / r.sessions * 100)) : '—'; };
@@ -946,6 +1021,11 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
             body += stamp(d, ctx);
         }
         tabbed(sec, 'traffic', Object.assign({}, d, {tab: tab}), ctx, body);
+        // Day / Week / Month only shows another of the tables already drawn: no reload, nothing saved
+        ctx.tabs(sec.querySelector('[data-role=ugrain]'), function (g) {
+            UGRAIN = g;
+            sec.querySelectorAll('[data-grain]').forEach(function (n) { n.hidden = n.getAttribute('data-grain') !== g; });
+        });
     };
 
     R.cloudflare = function (sec, d, ctx) {

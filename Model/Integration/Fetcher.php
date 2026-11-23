@@ -166,6 +166,11 @@ class Fetcher
             'overview' => ['dateRanges' => $dr, 'metrics' => $this->metrics(
                 ['sessions', 'totalUsers', 'newUsers', 'engagementRate', 'averageSessionDuration', 'screenPageViews']
             )],
+            // sessions per day and channel for the Unassigned tab; internal test traffic (utm_source=smctest) left out
+            'unassigned' => ['dateRanges' => $dr, 'dimensions' => [['name' => 'date'], ['name' => 'sessionDefaultChannelGroup']],
+                'metrics' => $this->metrics(['sessions']),
+                'dimensionFilter' => ['notExpression' => ['filter' => ['fieldName' => 'sessionSource', 'stringFilter' => ['matchType' => 'EXACT', 'value' => 'smctest']]]],
+                'orderBys' => [['dimension' => ['dimensionName' => 'date']]], 'limit' => 100000],
         ] + ($range === '7d' ? [
             // realtime reports name pages by title only: this maps a title to its address for the Live card
             'titles' => ['dateRanges' => $dr, 'dimensions' => [['name' => 'pageTitle'], ['name' => 'hostName'], ['name' => 'pagePath']],

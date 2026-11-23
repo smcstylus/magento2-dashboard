@@ -298,6 +298,13 @@ body:has(.smcd[data-layout="full"]) .page-wrapper::before{display:none}
 .smcd-tbl small{color:var(--ink3);font-size:11.5px}
 .smcd-tbl a{color:var(--ink);text-decoration:none}
 .smcd-tbl a:hover{color:var(--a1)}
+/* Traffic > Unassigned (1.14.0): grain switch, reference-date line between rows, nowrap period column */
+.smcd-ugrain{margin-top:14px}
+.smcd-tbl tr.smcd-umark td{border-top:2px dashed var(--a1);padding:4px 8px;font-size:11.5px;font-weight:600;color:var(--a1)}
+.smcd-tbl tr.smcd-umark:hover{background:none}
+[data-grain] .smcd-tbl td:first-child{white-space:nowrap}
+/* a year of days scrolls inside the card, like the Target pane */
+[data-grain]{max-height:420px;overflow-y:auto;scrollbar-width:thin;scrollbar-gutter:stable;padding-right:10px}
 .smcd-av{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font-size:11px;font-weight:600;margin-right:10px;vertical-align:middle;color:#fff}
 .smcd-chip{font-size:11px;font-weight:500;padding:3px 9px;border-radius:999px;white-space:nowrap;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
 .smcd-mbar{display:inline-block;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--a1),var(--a2));vertical-align:middle;margin-right:8px;transform-origin:left;animation:smcd-grow .9s var(--ease) backwards}
