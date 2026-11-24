@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_Dashboard – Customers to help grid (1.16.0).
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-dashboard
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="smc_admin_page"/>
+    <head>
+        <css src="SMCstylus_Dashboard::css/alerts.css"/>
+    </head>
+    <body>
+        <referenceContainer name="page.main.actions">
+            <block class="SMCstylus\MainCore\Block\Adminhtml\ModuleNav" name="smcdashboard.module.nav" before="-">
+                <arguments>
+                    <argument name="menu_id" xsi:type="string">SMCstylus_Dashboard::section</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+        <referenceContainer name="content">
+            <block class="SMCstylus\Dashboard\Block\Adminhtml\Alerts\Quick" name="smcdashboard.alerts.quick" template="SMCstylus_Dashboard::alerts/quick.phtml"/>
+            <uiComponent name="smcdashboard_alert_listing"/>
+        </referenceContainer>
+    </body>
+</page>

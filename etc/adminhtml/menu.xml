@@ -17,14 +17,17 @@
         <add id="SMCstylus_Dashboard::open" title="Open Dashboard" module="SMCstylus_Dashboard"
              parent="SMCstylus_Dashboard::section" action="smcdashboard/index/index" sortOrder="351"
              resource="SMCstylus_Dashboard::view"/>
+        <add id="SMCstylus_Dashboard::alerts" title="Customers to help" module="SMCstylus_Dashboard"
+             parent="SMCstylus_Dashboard::section" action="smcdashboard/alerts/index" sortOrder="352"
+             resource="SMCstylus_Dashboard::card_alerts"/>
         <add id="SMCstylus_Dashboard::config" title="Configuration" module="SMCstylus_Dashboard"
              parent="SMCstylus_Dashboard::section" action="adminhtml/system_config/edit/section/smc_dashboard"
-             sortOrder="352" resource="SMCstylus_Dashboard::config"/>
+             sortOrder="353" resource="SMCstylus_Dashboard::config"/>
         <add id="SMCstylus_Dashboard::help" title="Help" module="SMCstylus_Dashboard"
-             parent="SMCstylus_Dashboard::section" action="smcdashboard/help/index" sortOrder="353"
+             parent="SMCstylus_Dashboard::section" action="smcdashboard/help/index" sortOrder="354"
              resource="SMCstylus_Dashboard::view"/>
         <add id="SMCstylus_Dashboard::about" title="About" module="SMCstylus_Dashboard"
-             parent="SMCstylus_Dashboard::section" action="smcdashboard/about/index" sortOrder="354"
+             parent="SMCstylus_Dashboard::section" action="smcdashboard/about/index" sortOrder="355"
              resource="SMCstylus_Dashboard::about"/>
     </menu>
 </config>

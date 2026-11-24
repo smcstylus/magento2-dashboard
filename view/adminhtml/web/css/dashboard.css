@@ -298,6 +298,7 @@ body:has(.smcd[data-layout="full"]) .page-wrapper::before{display:none}
 .smcd-tbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
 .smcd-tbl th{font-weight:500;font-size:11.5px;color:var(--ink3);text-align:left;padding:12px 8px 8px;background:none;border:0}
 .smcd-tbl td{padding:9px 8px;border-top:1px solid var(--card-b);color:var(--ink);vertical-align:middle}
+.smcd-tbl tfoot td{border-top:0;padding:3px 8px;color:var(--ink2)}.smcd-tbl tfoot tr:first-child td{border-top:1px solid var(--card-b);padding-top:9px}.smcd-tbl tfoot .smcd-grand td{border-top:1px solid var(--card-b);color:var(--ink);padding-top:7px}
 .smcd-tbl tbody tr{animation:smcd-row .5s var(--ease) backwards;animation-delay:calc(var(--r,0) * 40ms)}
 @keyframes smcd-row{from{opacity:0;transform:translateX(-8px)}}
 .smcd-tbl tbody tr:hover{background:var(--track)}

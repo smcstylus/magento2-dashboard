@@ -358,7 +358,7 @@ class Detector
             $fields = ['rule' => $rule, 'dedupe_key' => $c['dedupe_key'], 'store_id' => $c['store_id'], 'quote_id' => $c['quote_id'],
                 'order_id' => $c['order_id'], 'email' => $c['email'], 'name' => $c['name'], 'phone' => $c['phone'], 'amount' => $c['amount'],
                 'currency' => $c['currency'], 'context' => json_encode($c['context'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                'last_seen_at' => $at];
+                'last_seen_at' => $at, 'happened_at' => ($c['context']['at'] ?? '') !== '' ? $c['context']['at'] : $at];
             if ($target !== null) {
                 $used[$target['alert_id']] = true;
                 $db->update($t, $fields, ['alert_id = ?' => (int)$target['alert_id']]);

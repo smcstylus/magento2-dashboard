@@ -26,4 +26,19 @@
             </argument>
         </arguments>
     </type>
+    <!-- 1.16.0 Customers to help grid; global, not adminhtml: an area config replaces the whole "collections" argument -->
+    <type name="Magento\Framework\View\Element\UiComponent\DataProvider\CollectionFactory">
+        <arguments>
+            <argument name="collections" xsi:type="array">
+                <item name="smcdashboard_alert_listing_data_source" xsi:type="string">SMCstylus\Dashboard\Model\ResourceModel\Alert\Grid\Collection</item>
+            </argument>
+        </arguments>
+    </type>
+    <virtualType name="SMCstylus\Dashboard\Model\ResourceModel\Alert\Grid\Collection"
+                 type="Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult">
+        <arguments>
+            <argument name="mainTable" xsi:type="string">smcstylus_dashboard_alert</argument>
+            <argument name="identifierName" xsi:type="string">alert_id</argument>
+        </arguments>
+    </virtualType>
 </config>

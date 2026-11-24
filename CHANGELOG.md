@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.16.0] - 2026-11-24
+
+### Added
+- Customers to help page (Dashboard > Customers to help, and a See all link in the To do card): every alert in a grid with filters on each column, keyword search (name, e-mail, phone), sorting, paging and column choice, quick filters (Not resolved, New, Contacted, Resolved, All) and, above it, the counts of new and contacted alerts and of the alerts resolved in the last 30 days (helped by us and ordered on their own, with their amounts). It follows the To do card's permissions (Customers to help to see, Mark alerts as contacted or resolved to mark) and the newsletter policy (contact details masked under Block). There is no export, so the contact details stay in the admin.
+- Automatic check on every alert (pop-up and page), so customer care does not have to look on the server: whether the customer ordered since (or an order attempt was canceled or is still waiting for payment, with a link); for card payments, what Braintree saw around that time, with the bank's answer explained (for example "not enough money on the card", "the bank wants the customer to call it", "the 3D Secure check was not passed"), or that no payment reached the bank; for a missing delivery price, which delivery prices exist now for the cart's address and what the delivery methods answer; for an unsent confirmation, whether order e-mails are off, the mail server's error (SMCstylus MailManager) or a stalled sending job. Read-only; results are kept 10 minutes.
+- The page is also under Sales > Operations, like the return requests, when Stores > Configuration > SMCstylus > Main Core > Show in Magento's menus > Dashboard is on.
+- A click on an alert opens it in a pop-up, both in the To do card and on the new page; the icon beside each alert opens it on its own page. The alert shows what the customer had in the cart (or ordered): product with a link to it, SKU, quantity, price and row total, so the shop can talk about the actual products.
+
+### Changed
+- How to help: the texts now tell customer care what to say and offer (bank transfer, proforma invoice, another card, the delivery price) and point to the automatic check, instead of asking them to check logs or settings.
+- Alerts store when they happened (the cart's last activity or the order's creation) in their own column, so the page can sort and filter by it; alerts saved before are filled in by setup:upgrade.
+
 ## [1.15.1] - 2026-11-24
 
 ### Fixed

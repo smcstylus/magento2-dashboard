@@ -1,0 +1,33 @@
+<?php
+/**
+ * SMCstylus_Dashboard – Customers to help: the numbers and the quick filters above the grid (1.16.0).
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-dashboard
+ *
+ * @var \SMCstylus\Dashboard\Block\Adminhtml\Alerts\Quick $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$n = $block->numbers();
+$current = $block->quick();
+?>
+<div class="smc-page smca-page" data-mage-init='<?= $escaper->escapeHtmlAttr(json_encode(['SMCstylus_Dashboard/js/alerts-grid' => ['panelUrl' => $block->getUrl('smcdashboard/alerts/panel')]])) ?>'>
+    <?php if (!$block->enabled()): ?><p class="smca-note"><?= $escaper->escapeHtml(__('Customer alerts are turned off in the settings.')) ?></p><?php endif; ?>
+    <div class="smca-stats">
+        <div class="smca-stat"><span><?= $escaper->escapeHtml(__('New')) ?></span><b style="color:#dc2626"><?= (int)$n['open'] ?></b></div>
+        <div class="smca-stat"><span><?= $escaper->escapeHtml(__('Contacted')) ?></span><b style="color:#d97706"><?= (int)$n['contacted'] ?></b></div>
+        <div class="smca-stat"><span><?= $escaper->escapeHtml(__('Resolved in the last %1 days', $n['days'])) ?></span><b style="color:#16a34a"><?= (int)$n['resolved'] ?></b></div>
+        <div class="smca-stat"><span><?= $escaper->escapeHtml(__('Helped by us')) ?></span><b><?= (int)$n['helped'] ?></b>
+            <small><?= $escaper->escapeHtml($n['helped_value'] ?: '—') ?></small></div>
+        <div class="smca-stat"><span><?= $escaper->escapeHtml(__('Ordered on their own')) ?></span><b><?= (int)$n['alone'] ?></b>
+            <small><?= $escaper->escapeHtml($n['alone_value'] ?: '—') ?></small></div>
+    </div>
+    <nav class="smca-quick" aria-label="<?= $escaper->escapeHtmlAttr(__('Status')) ?>">
+        <?php foreach ($block->quickLabels() as $key => $label): ?>
+            <a class="smc-chip<?= $key === $current ? ' smc-chip--strong' : '' ?>"<?= $key === $current ? ' aria-current="page"' : '' ?>
+               href="<?= $escaper->escapeUrl($block->getUrl('*/*/*', ['quick' => $key])) ?>"><?= $escaper->escapeHtml($label) ?></a>
+        <?php endforeach; ?>
+    </nav>
+</div>

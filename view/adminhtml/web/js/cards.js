@@ -916,6 +916,47 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
         return '<span class="smcd-chip" style="--c:' + (AL_STATUS[it.status] || 'var(--muted)') + '">' + esc(ctx.t(it.status === 'open' ? 'al_new' : 'al_' + it.status)) + '</span>';
     }
 
+    /** 1.16.0: the automatic check (later orders, the bank's answer, delivery prices, the e-mail), fetched when the pop-up opens. */
+    var AL_ICON = {good: ['ri-checkbox-circle-fill', 'var(--good)'], bad: ['ri-close-circle-fill', 'var(--bad)'], warn: ['ri-error-warning-fill', 'var(--warn)']};
+    function alDiagnose(ctx, it, body) {
+        var box = body.querySelector('[data-role=aldiag]');
+        if (!box) { return; }
+        var url = ctx.urls.alert_diagnose + (ctx.urls.alert_diagnose.indexOf('?') < 0 ? '?' : '&') + 'id=' + encodeURIComponent(it.id) + '&isAjax=true';
+        fetch(url, {credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest'}}).then(function (r) { return r.json(); }).then(function (j) {
+            var f = j.findings || [];
+            if (!f.length) { box.remove(); return; }
+            box.innerHTML = '<h4 class="smcd-sub">' + esc(ctx.t('al_check')) + '</h4>' + f.map(function (x) {
+                var ic = AL_ICON[x.level] || ['ri-information-fill', 'var(--muted)'];
+                return '<p class="smcd-alp" style="display:flex;gap:8px;align-items:flex-start"><i class="' + ic[0] + '" style="color:' + ic[1] + ';font-size:17px" aria-hidden="true"></i><span>'
+                    + esc(x.text) + (x.url ? ' <a href="' + esc(x.url) + '">' + esc(ctx.t('al_open_order')) + '</a>' : '') + '</span></p>';
+            }).join('');
+        }).catch(function () { box.remove(); });
+    }
+
+    /** 1.16.0: what the customer had in the cart (or ordered), in the alert's currency. */
+    function alLines(it, ctx) {
+        var lines = it.lines || [];
+        if (!lines.length) { return ''; }
+        var t = it.totals, cur = it.currency, foot = '';
+        if (t) {
+            foot = [['al_subtotal', t.subtotal, 0], Math.abs(t.discount) > 0.001 || t.coupon ? [ctx.t('al_discount') + (t.coupon ? ' (' + ctx.t('al_coupon_n', t.coupon) + ')' : '')
+                    + (t.discount_label && t.discount_label !== t.coupon ? ' · ' + t.discount_label : ''), -Math.abs(t.discount), 0] : null,
+                [ctx.t('shipping') + (t.shipping_method ? ' · ' + t.shipping_method : ''), t.shipping, 0], ['al_tax', t.tax, 0], ['al_grand', t.grand_total, 1]]
+                .filter(Boolean).map(function (x) {
+                    var label = /^al_/.test(x[0]) ? ctx.t(x[0]) : x[0];
+                    return '<tr' + (x[2] ? ' class="smcd-grand"' : '') + '><td colspan="3" class="r">' + esc(label) + '</td><td class="r num">' + (x[2] ? '<b>' : '')
+                        + esc(ctx.money(x[1], cur)) + (x[2] ? '</b>' : '') + '</td></tr>';
+                }).join('');
+        }
+        var ship = t ? [((t.postcode || '') + ' ' + (t.city || '')).trim(), t.country].filter(Boolean).join(', ') : '';
+        return '<h4 class="smcd-sub">' + esc(ctx.t(it.order_url ? 'al_lines_order' : 'al_lines_cart')) + '</h4>'
+            + (ship ? '<p class="smcd-alp"><small>' + esc(ctx.t('al_ships_to')) + ':</small> ' + esc(ship) + '</p>' : '')
+            + table([{h: ctx.t('product')}, {h: ctx.t('qty'), r: 1}, {h: ctx.t('price'), r: 1}, {h: ctx.t('total'), r: 1}], lines.map(function (l) {
+                return [(l.url ? '<a href="' + esc(l.url) + '" target="_blank" rel="noopener">' : '') + esc(l.name) + (l.url ? '</a>' : '') + '<br><small>' + esc(l.sku) + '</small>',
+                    esc(ctx.int(l.qty)), esc(ctx.money(l.price, it.currency)), '<b>' + esc(ctx.money(l.total, it.currency)) + '</b>'];
+            })).replace('</tbody></table>', '</tbody>' + (foot ? '<tfoot>' + foot + '</tfoot>' : '') + '</table>');
+    }
+
     function alertsBody(d, ctx) {
         if (d.empty) { return empty(ctx, {off: 'al_off', not_ready: 'al_not_ready'}[d.empty] || 'denied'); }
         var s = d.summary || {}, items = d.items || [], f = d.filter === 'all' ? 'all' : 'open';
@@ -924,10 +965,13 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
             + '<span class="smcd-seg" data-role="alfilter"><i class="smcd-pill"></i>' + ['open', 'all'].map(function (k) {
                 return '<button type="button" data-tab="' + k + '"' + (k === f ? ' class="on"' : '') + '>' + esc(ctx.t('al_filter_' + k)) + '</button>';
             }).join('') + '</span>'
+            + (ctx.urls.alerts_page ? ' <a class="smcd-link" href="' + esc(ctx.urls.alerts_page) + '"><i class="ri-list-check-3" aria-hidden="true"></i> ' + esc(ctx.t('al_see_all')) + '</a>' : '')
             + (items.length ? '<div class="smcd-alist">' + table([{h: ctx.t('tb_alerts')}, {h: ctx.t('al_customer')}, {h: ctx.t('status')}, {h: ctx.t('al_amount'), r: 1}],
                 items.map(function (it) {
                     return ['<i class="smcd-adot" style="--c:' + (AL_COLOR[it.rule] || 'var(--muted)') + '" aria-hidden="true"></i><button type="button" class="smcd-link" data-alert="'
-                        + esc(it.id) + '">' + esc(ctx.t('al_' + it.rule + '_title')) + '</button><br><small>' + esc(ctx.t('al_' + it.rule + '_cause')) + '</small>',
+                        + esc(it.id) + '">' + esc(ctx.t('al_' + it.rule + '_title')) + '</button>'
+                        + (it.view_url ? ' <a class="smcd-link" href="' + esc(it.view_url) + '" target="_blank" rel="noopener" title="' + esc(ctx.t('al_open_page'))
+                            + '" aria-label="' + esc(ctx.t('al_open_page')) + '"><i class="ri-external-link-line" aria-hidden="true"></i></a>' : '') + '<br><small>' + esc(ctx.t('al_' + it.rule + '_cause')) + '</small>',
                         esc(it.name || it.email) + '<br>' + alSub(it, ctx),
                         alStatus(it, ctx) + '<br><small>' + esc(ctx.ago(it.happened_at || it.detected_at)) + '</small>',
                         '<b>' + esc(ctx.money(it.amount, it.currency)) + '</b><br><small>' + esc(String(it.store_code || '').toUpperCase()) + '</small>'];
@@ -944,7 +988,9 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
             ['al_amount', ctx.money(it.amount, it.currency)], ['store', String(it.store_code || '').toUpperCase()], ['al_happened', ctx.dateTime(it.happened_at || it.detected_at)], ['al_detected', ctx.dateTime(it.detected_at)]];
         var done = [it.auto_resolved ? ctx.t('al_auto') : (it.handled_by ? ctx.t('al_handled_by', it.handled_by, ctx.dateTime(it.handled_at)) : ''),
             it.outcome ? ctx.t('al_o_' + it.outcome) : ''].filter(Boolean).join(' · ');
-        var html = [['al_what', 'what'], ['al_cause', 'cause'], ['al_help', 'steps']].map(function (x) {
+        var html = (ctx.urls.alert_diagnose ? '<div data-role="aldiag"><h4 class="smcd-sub">' + esc(ctx.t('al_check')) + '</h4><p class="smcd-alp"><small>'
+                + esc(ctx.t('al_checking')) + '</small></p></div>' : '')
+            + [['al_what', 'what'], ['al_cause', 'cause'], ['al_help', 'steps']].map(function (x) {
             return '<h4 class="smcd-sub">' + esc(ctx.t(x[0])) + '</h4><p class="smcd-alp">' + esc(ctx.t('al_' + it.rule + '_' + x[1])) + '</p>';
         }).join('')
             + '<div class="smcd-cgrid" style="margin-top:14px"><div class="smcd-cb"><h4>' + esc(ctx.t('al_customer')) + '</h4><p>' + esc(it.name || '—')
@@ -953,10 +999,13 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
             + '<dl class="smcd-dl">' + facts.filter(function (x) { return x[1]; }).map(function (x) {
                 return '<div><dt>' + esc(ctx.t(x[0])) + '</dt><dd>' + esc(x[1]) + '</dd></div>';
             }).join('') + '</dl>'
-            + (it.order_url ? '<a class="smcd-btn" href="' + esc(it.order_url) + '"><i class="ri-external-link-line" aria-hidden="true"></i>' + esc(ctx.t('al_open_order')) + '</a>' : '')
+            + alLines(it, ctx)
+            + (it.order_url ? '<a class="smcd-btn" href="' + esc(it.order_url) + '"><i class="ri-external-link-line" aria-hidden="true"></i>' + esc(ctx.t('al_open_order')) + '</a> ' : '')
+            + (it.view_url ? '<a class="smcd-btn" href="' + esc(it.view_url) + '" target="_blank" rel="noopener"><i class="ri-window-line" aria-hidden="true"></i>' + esc(ctx.t('al_open_page')) + '</a>' : '')
             + '<p class="smcd-state">' + alStatus(it, ctx) + (done ? ' <small>' + esc(done) + '</small>' : '') + '</p>';
         if (!ctx.urls.alert_save) {
             m.body.innerHTML = html + (it.note ? '<h4 class="smcd-sub">' + esc(ctx.t('al_note')) + '</h4><p class="smcd-alp">' + esc(it.note) + '</p>' : '');
+            alDiagnose(ctx, it, m.body);
             return;
         }
         // a posted note replaces the stored one, so the field starts with it
@@ -969,6 +1018,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
             + (it.status !== 'resolved' ? '<button type="button" class="smcd-btn" data-act="contact"' + (it.masked ? ' disabled' : '') + '><i class="ri-phone-line" aria-hidden="true"></i>'
                 + esc(ctx.t('al_mark_contacted')) + '</button>' : '')
             + '<span class="smcd-spacer"></span><button type="submit" class="smcd-btn smcd-primary"><i class="ri-save-3-line" aria-hidden="true"></i>' + esc(ctx.t('al_save')) + '</button></footer></form>';
+        alDiagnose(ctx, it, m.body);
         var form = m.body.querySelector('[data-role=af]'), sel = form.querySelector('[name=outcome]'), note = form.querySelector('[name=note]');
         var need = function () { note.required = sel.value === 'other'; };
         need();

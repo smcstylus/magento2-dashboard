@@ -1,0 +1,154 @@
+<?php
+/**
+ * SMCstylus_Dashboard – One customer alert (grid pop-up and own page, 1.16.0).
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-dashboard
+ *
+ * @var \SMCstylus\Dashboard\Block\Adminhtml\Alerts\Panel $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$a = $block->getAlert();
+if ($a === null) {
+    echo '<p class="smca-empty">' . $escaper->escapeHtml(__('This alert no longer exists.')) . '</p>';
+    return;
+}
+$id = (int)$a['alert_id'];
+$c = $a['context'];
+[$what, $cause, $help] = $block->texts((string)$a['rule']);
+$stages = ['cart' => 'Cart', 'address' => 'Address', 'shipping' => 'Shipping', 'payment' => 'Payment', 'placing' => 'Placing the order'];
+$orderUrl = $block->orderUrl($a);
+$facts = array_filter([
+    (string)__('Last activity') => $block->when($a['happened_at'] ?? $a['detected_at']),
+    (string)__('Detected') => $block->when($a['detected_at']),
+    (string)__('Checkout step') => isset($c['stage']) ? (string)__($stages[$c['stage']] ?? $c['stage']) : '',
+    (string)__('Order') => !empty($c['increment_id']) ? '#' . $c['increment_id'] : '',
+    (string)__('Status') => (string)($c['status'] ?? ''),
+    (string)__('Shipping method') => (string)($c['shipping'] ?? ''),
+    (string)__('Payment method') => (string)($c['payment'] ?? ''),
+    (string)__('Coupon') => (string)($c['coupon'] ?? ''),
+    (string)__('Ships to') => $a['totals'] ? trim(implode(', ', array_filter([trim($a['totals']['postcode'] . ' ' . $a['totals']['city']), $a['totals']['country']])), ', ') : '',
+    (string)__('Store') => strtoupper((string)$a['store_code']),
+], 'strlen');
+$done = implode(' · ', array_filter([
+    (int)$a['auto_resolved'] ? (string)__('Resolved automatically')
+        : ($a['handled_by'] ? (string)__('Handled by %1, %2', $a['handled_by'], $block->when($a['handled_at'])) : ''),
+    $a['outcome'] ? ($block->outcomes()[$a['outcome']] ?? $a['outcome']) : '',
+]));
+?>
+<div class="smca-panel" data-alert-id="<?= $id ?>">
+    <header class="smca-head">
+        <span class="smca-dot" style="--c:<?= $escaper->escapeHtmlAttr(\SMCstylus\Dashboard\Block\Adminhtml\Alerts\Panel::RULE_COLOR[$a['rule']] ?? '#6b7280') ?>"></span>
+        <h2><?= $escaper->escapeHtml($block->ruleLabel((string)$a['rule'])) ?></h2>
+        <span class="smca-chip" style="--c:<?= $escaper->escapeHtmlAttr(\SMCstylus\Dashboard\Block\Adminhtml\Alerts\Panel::STATUS_COLOR[$a['status']] ?? '#6b7280') ?>">
+            <?= $escaper->escapeHtml($block->statusLabel((string)$a['status'])) ?></span>
+        <b class="smca-amount"><?= $escaper->escapeHtml($block->money((float)$a['amount'], (string)$a['currency'])) ?></b>
+    </header>
+    <?php if ($done): ?><p class="smca-done"><?= $escaper->escapeHtml($done) ?></p><?php endif; ?>
+
+    <?php if ($a['diagnosis']): ?>
+        <section class="smca-box smca-check">
+            <h3><?= $escaper->escapeHtml(__('Automatic check')) ?></h3>
+            <ul>
+                <?php foreach ($a['diagnosis'] as $f): ?>
+                    <li class="smca-f smca-f--<?= $escaper->escapeHtmlAttr($f['level']) ?>"><i class="<?= ['good' => 'ri-checkbox-circle-fill', 'bad' => 'ri-close-circle-fill',
+                        'warn' => 'ri-error-warning-fill'][$f['level']] ?? 'ri-information-fill' ?>" aria-hidden="true"></i>
+                        <span><?= $escaper->escapeHtml($f['text']) ?><?php if ($f['url']): ?> <a href="<?= $escaper->escapeUrl($f['url']) ?>"><?= $escaper->escapeHtml(__('Open the order')) ?></a><?php endif; ?></span></li>
+                <?php endforeach; ?>
+            </ul>
+        </section>
+    <?php endif; ?>
+
+    <div class="smca-grid">
+        <section class="smca-box">
+            <h3><?= $escaper->escapeHtml(__('What happened')) ?></h3><p><?= $escaper->escapeHtml($what) ?></p>
+            <h3><?= $escaper->escapeHtml(__('Probable cause')) ?></h3><p><?= $escaper->escapeHtml($cause) ?></p>
+            <h3><?= $escaper->escapeHtml(__('How to help')) ?></h3><p><?= $escaper->escapeHtml($help) ?></p>
+        </section>
+        <section class="smca-box">
+            <h3><?= $escaper->escapeHtml(__('Customer')) ?></h3>
+            <p class="smca-name"><?= $escaper->escapeHtml($a['name'] ?: '—') ?></p>
+            <p><i class="ri-mail-line" aria-hidden="true"></i>
+                <?php if (!$a['masked'] && $a['email']): ?><a href="mailto:<?= $escaper->escapeHtmlAttr($a['email']) ?>"><?= $escaper->escapeHtml($a['email']) ?></a>
+                <?php else: ?><?= $escaper->escapeHtml($a['email'] ?: '—') ?><?php endif; ?></p>
+            <?php if ($a['phone']): ?>
+                <p><i class="ri-phone-line" aria-hidden="true"></i>
+                    <?php if (!$a['masked']): ?><a href="tel:<?= $escaper->escapeHtmlAttr(preg_replace('/[^0-9+]/', '', (string)$a['phone'])) ?>"><?= $escaper->escapeHtml($a['phone']) ?></a>
+                    <?php else: ?><?= $escaper->escapeHtml($a['phone']) ?><?php endif; ?></p>
+            <?php endif; ?>
+            <p><span class="smca-chip" style="--c:<?= (int)$a['subscribed'] ? '#16a34a' : '#d97706' ?>">
+                <?= $escaper->escapeHtml((int)$a['subscribed'] ? __('Newsletter subscriber') : __('Not subscribed')) ?></span></p>
+            <?php if ($a['masked']): ?><p class="smca-note"><?= $escaper->escapeHtml(__('Contact details hidden: the shop settings do not allow contacting customers who are not subscribed.')) ?></p><?php endif; ?>
+            <dl class="smca-dl">
+                <?php foreach ($facts as $k => $v): ?><div><dt><?= $escaper->escapeHtml($k) ?></dt><dd><?= $escaper->escapeHtml($v) ?></dd></div><?php endforeach; ?>
+            </dl>
+        </section>
+    </div>
+
+    <section class="smca-box">
+        <h3><?= $escaper->escapeHtml($orderUrl ? __('Ordered') : __('In the cart')) ?></h3>
+        <?php if ($a['lines']): ?>
+            <table class="smca-tbl">
+                <thead><tr><th><?= $escaper->escapeHtml(__('Product')) ?></th><th class="r"><?= $escaper->escapeHtml(__('Qty')) ?></th>
+                    <th class="r"><?= $escaper->escapeHtml(__('Price')) ?></th><th class="r"><?= $escaper->escapeHtml(__('Total')) ?></th></tr></thead>
+                <tbody>
+                <?php foreach ($a['lines'] as $l): $url = $block->productUrl((int)$l['product_id']); ?>
+                    <tr>
+                        <td><?php if ($url): ?><a href="<?= $escaper->escapeUrl($url) ?>" target="_blank" rel="noopener"><?php endif; ?><?= $escaper->escapeHtml($l['name']) ?><?php if ($url): ?></a><?php endif; ?>
+                            <br><small><?= $escaper->escapeHtml($l['sku']) ?></small></td>
+                        <td class="r"><?= $escaper->escapeHtml((string)(0 + $l['qty'])) ?></td>
+                        <td class="r"><?= $escaper->escapeHtml($block->money((float)$l['price'], (string)$a['currency'])) ?></td>
+                        <td class="r"><b><?= $escaper->escapeHtml($block->money((float)$l['total'], (string)$a['currency'])) ?></b></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+                <tfoot>
+                <?php $tt = $a['totals']; $cur = (string)$a['currency'];
+                $rows = $tt === null ? [[(string)__('Amount'), $block->money((float)$a['amount'], $cur), true]] : array_filter([
+                    [(string)__('Subtotal'), $block->money($tt['subtotal'], $cur), false],
+                    abs($tt['discount']) > 0.001 || $tt['coupon'] !== '' ? [(string)__('Discount') . ($tt['coupon'] !== '' ? ' (' . __('coupon %1', $tt['coupon']) . ')' : '')
+                        . ($tt['discount_label'] !== '' && $tt['discount_label'] !== $tt['coupon'] ? ' · ' . $tt['discount_label'] : ''), $block->money(-abs($tt['discount']), $cur), false] : null,
+                    [(string)__('Shipping') . ($tt['shipping_method'] !== '' ? ' · ' . $tt['shipping_method'] : ''), $block->money($tt['shipping'], $cur), false],
+                    [(string)__('Tax'), $block->money($tt['tax'], $cur), false],
+                    [(string)__('Grand total'), $block->money($tt['grand_total'], $cur), true],
+                ]);
+                foreach ($rows as [$label, $value, $strong]): ?>
+                    <tr<?= $strong ? ' class="smca-grand"' : '' ?>><td colspan="3" class="r"><?= $escaper->escapeHtml($label) ?></td>
+                        <td class="r"><?= $strong ? '<b>' : '' ?><?= $escaper->escapeHtml($value) ?><?= $strong ? '</b>' : '' ?></td></tr>
+                <?php endforeach; ?>
+                </tfoot>
+            </table>
+        <?php else: ?>
+            <p class="smca-note"><?= $escaper->escapeHtml(__('The cart is no longer in the shop (Magento deletes old carts).')) ?></p>
+        <?php endif; ?>
+        <p class="smca-actions">
+            <?php if ($orderUrl): ?><a class="smc-btn" href="<?= $escaper->escapeUrl($orderUrl) ?>"><i class="ri-external-link-line" aria-hidden="true"></i><?= $escaper->escapeHtml(__('Open the order')) ?></a><?php endif; ?>
+            <?php if (!$block->getData('own_page')): ?><a class="smc-btn" href="<?= $escaper->escapeUrl($block->pageUrl($id)) ?>" target="_blank" rel="noopener"><i class="ri-window-line" aria-hidden="true"></i><?= $escaper->escapeHtml(__('Open in its own page')) ?></a><?php endif; ?>
+        </p>
+    </section>
+
+    <?php if ($block->canManage()): ?>
+        <form class="smca-box smca-form" data-mage-init='<?= $escaper->escapeHtmlAttr(json_encode(['SMCstylus_Dashboard/js/alert-form' => ['saveUrl' => $block->saveUrl(), 'id' => $id]])) ?>'>
+            <h3><?= $escaper->escapeHtml(__('Mark as resolved')) ?></h3>
+            <label><span><?= $escaper->escapeHtml(__('Outcome')) ?></span>
+                <select name="outcome" required><option value="">—</option>
+                    <?php foreach ($block->outcomes() as $k => $label): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($k) ?>"<?= $k === $a['outcome'] ? ' selected' : '' ?>><?= $escaper->escapeHtml($label) ?></option>
+                    <?php endforeach; ?>
+                </select></label>
+            <label><span><?= $escaper->escapeHtml(__('Note')) ?></span>
+                <textarea name="note" rows="3" maxlength="500"><?= $escaper->escapeHtml((string)$a['note']) ?></textarea></label>
+            <p class="smca-msg" role="status" aria-live="polite"></p>
+            <footer>
+                <?php if ($a['status'] !== 'resolved'): ?>
+                    <button type="button" class="smc-btn" data-act="contact"<?= $a['masked'] ? ' disabled data-masked="1"' : '' ?>><i class="ri-phone-line" aria-hidden="true"></i><?= $escaper->escapeHtml(__('Mark as contacted')) ?></button>
+                <?php endif; ?>
+                <button type="submit" class="smc-btn smc-btn--primary"><i class="ri-save-3-line" aria-hidden="true"></i><?= $escaper->escapeHtml(__('Save')) ?></button>
+            </footer>
+        </form>
+    <?php elseif ($a['note']): ?>
+        <section class="smca-box"><h3><?= $escaper->escapeHtml(__('Note')) ?></h3><p><?= $escaper->escapeHtml((string)$a['note']) ?></p></section>
+    <?php endif; ?>
+</div>

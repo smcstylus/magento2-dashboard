@@ -16,6 +16,7 @@ use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Module\Manager as ModuleManager;
 use SMCstylus\Dashboard\Model\Alert\Detector;
+use SMCstylus\Dashboard\Model\Alert\Lines;
 use SMCstylus\Dashboard\Model\Alert\Mask;
 use SMCstylus\Dashboard\Model\Config;
 use SMCstylus\Dashboard\Model\Query\Filter;
@@ -45,6 +46,8 @@ class Todo extends AbstractCard
     private AuthorizationInterface $authorization;
     /** @var Converter */
     private Converter $converter;
+    /** @var Lines */
+    private Lines $lines;
 
     /**
      * @param ResourceConnection $resource
@@ -54,6 +57,7 @@ class Todo extends AbstractCard
      * @param Config $config
      * @param AuthorizationInterface $authorization
      * @param Converter $converter
+     * @param Lines $lines
      */
     public function __construct(
         ResourceConnection $resource,
@@ -62,7 +66,8 @@ class Todo extends AbstractCard
         ModuleManager $moduleManager,
         Config $config,
         AuthorizationInterface $authorization,
-        Converter $converter
+        Converter $converter,
+        Lines $lines
     ) {
         parent::__construct($resource, $periods);
         $this->url = $url;
@@ -70,6 +75,7 @@ class Todo extends AbstractCard
         $this->config = $config;
         $this->authorization = $authorization;
         $this->converter = $converter;
+        $this->lines = $lines;
     }
 
     public function code(): string
@@ -197,6 +203,8 @@ class Todo extends AbstractCard
             . ($show === 'all' ? '1 = 1' : "a.status IN ('open', 'contacted')") . $stores . ' ORDER BY a.detected_at DESC, a.alert_id DESC LIMIT ' . self::ALERTS_LIMIT
         );
         $items = [];
+        $lines = $this->lines->forAlerts($rows);
+        $totals = $this->lines->totals($rows);
         foreach ($rows as $r) {
             $subscribed = (bool)$r['subscribed'];
             $masked = $policy === 'block' && !$subscribed;
@@ -214,8 +222,7 @@ class Todo extends AbstractCard
                 'handled_at' => $r['handled_at'] === null ? null : $this->isoUtc((string)$r['handled_at']),
                 'auto_resolved' => (bool)$r['auto_resolved'],
                 'detected_at' => $this->isoUtc((string)$r['detected_at']),
-                // when it happened (cart's last activity, order's creation); alerts saved before 1.15.1 fall back to detection
-                'happened_at' => $this->isoUtc((string)(is_array($context) && !empty($context['at']) ? $context['at'] : $r['detected_at'])),
+                'happened_at' => $this->isoUtc((string)($r['happened_at'] ?? $r['detected_at'])),
                 'last_seen_at' => $this->isoUtc((string)$r['last_seen_at']),
                 'email' => $masked ? Mask::email($email) : $email,
                 'name' => $masked ? Mask::name($name) : $name,
@@ -229,6 +236,12 @@ class Todo extends AbstractCard
                 // cart alerts have no admin page (Open Source has none for a quote): their context carries the summary
                 'order_url' => !isset(Detector::CART_RULES[$r['rule']]) && $r['order_id'] !== null
                     ? $this->url->getUrl('sales/order/view', ['order_id' => (int)$r['order_id']]) : null,
+                // 1.16.0: what was in the cart (or ordered), and the alert's own page
+                'lines' => array_map(function (array $l): array {
+                    return $l + ['url' => $l['product_id'] ? $this->url->getUrl('catalog/product/edit', ['id' => $l['product_id']]) : null];
+                }, $lines[(int)$r['alert_id']] ?? []),
+                'view_url' => $this->url->getUrl('smcdashboard/alerts/view', ['id' => (int)$r['alert_id']]),
+                'totals' => isset($totals[(int)$r['alert_id']]) ? ['postcode' => $masked ? '' : $totals[(int)$r['alert_id']]['postcode']] + $totals[(int)$r['alert_id']] : null,
             ];
         }
         return [

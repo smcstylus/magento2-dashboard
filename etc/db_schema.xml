@@ -98,6 +98,7 @@
         <column xsi:type="smallint" name="auto_resolved" unsigned="true" nullable="false" default="0" comment="Resolved by the detector"/>
         <column xsi:type="datetime" name="detected_at" nullable="false" comment="Detected at (UTC)"/>
         <column xsi:type="datetime" name="last_seen_at" nullable="false" comment="Last seen by the detector (UTC)"/>
+        <column xsi:type="datetime" name="happened_at" nullable="true" comment="Cart's last activity or order's creation (UTC)"/>
         <constraint xsi:type="primary" referenceId="PRIMARY">
             <column name="alert_id"/>
         </constraint>
@@ -111,6 +112,15 @@
         <index referenceId="SMCSTYLUS_DASHBOARD_ALERT_EMAIL_STATUS" indexType="btree">
             <column name="email"/>
             <column name="status"/>
+        </index>
+        <index referenceId="SMCSTYLUS_DASHBOARD_ALERT_HAPPENED_AT" indexType="btree">
+            <column name="happened_at"/>
+        </index>
+        <!-- keyword search of the Customers to help grid -->
+        <index referenceId="SMCSTYLUS_DASHBOARD_ALERT_NAME_EMAIL_PHONE" indexType="fulltext">
+            <column name="name"/>
+            <column name="email"/>
+            <column name="phone"/>
         </index>
     </table>
     <!-- Live card polling: range scans on quote.updated_at and customer_entity.created_at (module-owned indexes on core tables) -->

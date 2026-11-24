@@ -94,11 +94,14 @@
             "handled_at": true,
             "auto_resolved": true,
             "detected_at": true,
-            "last_seen_at": true
+            "last_seen_at": true,
+            "happened_at": true
         },
         "index": {
             "SMCSTYLUS_DASHBOARD_ALERT_STATUS_LAST_SEEN_AT": true,
-            "SMCSTYLUS_DASHBOARD_ALERT_EMAIL_STATUS": true
+            "SMCSTYLUS_DASHBOARD_ALERT_EMAIL_STATUS": true,
+            "SMCSTYLUS_DASHBOARD_ALERT_HAPPENED_AT": true,
+            "SMCSTYLUS_DASHBOARD_ALERT_NAME_EMAIL_PHONE": true
         },
         "constraint": {
             "PRIMARY": true,

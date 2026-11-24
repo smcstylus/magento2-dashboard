@@ -1,0 +1,65 @@
+/**
+ * SMCstylus_Dashboard – Customers to help page, pop-up and own page (1.16.0). Uses MainCore's .smc-page tokens.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-dashboard
+ */
+.smca-page { margin-bottom: 18px; }
+.smca-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.smca-stat { background: #fff; border: 1px solid var(--smc-line, #e3e7ec); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; }
+.smca-stat span { font-size: 12px; color: var(--smc-ink-2, #4b5563); }
+.smca-stat b { font-size: 26px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.smca-stat small { color: var(--smc-ink-3, #8b93a1); font-variant-numeric: tabular-nums; }
+.smca-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.smca-quick a:hover { text-decoration: none; border-color: #c9d2dc; }
+
+/* grid cells */
+.smca-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 7px; vertical-align: middle; }
+.smca-chip { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap;
+    color: var(--c); background: color-mix(in srgb, var(--c) 12%, #fff); border: 1px solid color-mix(in srgb, var(--c) 30%, #fff); }
+.smca-open { font-weight: 600; }
+.smca-page-link { margin-left: 4px; color: #6b7280; }
+.smca-page-link:hover { color: #2563eb; text-decoration: none; }
+
+/* one alert */
+.smca-panel { display: flex; flex-direction: column; gap: 14px; max-width: 1100px; }
+.smca-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.smca-head h2 { font-size: 20px; margin: 0; }
+.smca-amount { margin-left: auto; font-size: 20px; font-variant-numeric: tabular-nums; }
+.smca-done { color: var(--smc-ink-2, #4b5563); margin: 0; }
+.smca-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+.smca-box { background: #fff; border: 1px solid var(--smc-line, #e3e7ec); border-radius: 10px; padding: 16px 18px; }
+.smca-box h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--smc-ink-2, #4b5563); margin: 0 0 6px; }
+.smca-box h3 + p { margin-bottom: 12px; }
+.smca-box p:last-child { margin-bottom: 0; }
+.smca-box p i { color: #6b7280; margin-right: 4px; }
+.smca-name { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+.smca-note { color: #92400e; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 8px 10px; font-size: 13px; }
+.smca-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 16px; margin: 12px 0 0; }
+.smca-dl dt { font-size: 12px; color: var(--smc-ink-3, #8b93a1); }
+.smca-dl dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.smca-tbl { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.smca-tbl th, .smca-tbl td { padding: 8px 10px; border-bottom: 1px solid var(--smc-line-soft, #eef1f5); text-align: left; vertical-align: top; }
+.smca-tbl th { font-size: 12px; color: var(--smc-ink-3, #8b93a1); font-weight: 600; }
+.smca-tbl .r { text-align: right; white-space: nowrap; }
+.smca-tbl tfoot td { border-bottom: 0; }
+.smca-tbl small { color: var(--smc-ink-3, #8b93a1); }
+.smca-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.smca-form label { display: block; margin-bottom: 10px; }
+.smca-form label span { display: block; font-size: 12px; color: var(--smc-ink-2, #4b5563); margin-bottom: 4px; }
+.smca-form select, .smca-form textarea { width: 100%; max-width: 520px; }
+.smca-form footer { display: flex; gap: 8px; justify-content: flex-end; }
+.smca-msg { color: #b91c1c; min-height: 1em; }
+.smca-back { margin-bottom: 12px; }
+.smca-modal .modal-inner-wrap { background: #f8f9fb; }
+.smca-loading { color: #6b7280; }
+.smca-tbl tfoot td { padding-top: 4px; padding-bottom: 4px; color: var(--smc-ink-2, #4b5563); }
+.smca-tbl tfoot tr:first-child td { padding-top: 10px; }
+.smca-tbl tfoot .smca-grand td { border-top: 1px solid var(--smc-line, #e3e7ec); color: var(--smc-ink, #111827); font-size: 15px; padding-top: 8px; }
+.smca-check ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.smca-f { display: flex; gap: 8px; align-items: flex-start; line-height: 1.45; }
+.smca-f i { font-size: 18px; line-height: 1.2; flex: none; }
+.smca-f--good i { color: #16a34a; } .smca-f--bad i { color: #dc2626; } .smca-f--warn i { color: #d97706; } .smca-f--info i { color: #6b7280; }
+.smca-f--bad span { font-weight: 500; }

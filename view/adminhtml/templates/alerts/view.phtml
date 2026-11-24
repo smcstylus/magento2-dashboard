@@ -1,0 +1,18 @@
+<?php
+/**
+ * SMCstylus_Dashboard – One customer alert on its own page (1.16.0).
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-dashboard
+ *
+ * @var \SMCstylus\Dashboard\Block\Adminhtml\Alerts\Panel $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+?>
+<div class="smc-page smca-page">
+    <p class="smca-back"><a href="<?= $escaper->escapeUrl($block->getUrl('smcdashboard/alerts/index')) ?>"><i class="ri-arrow-left-line" aria-hidden="true"></i>
+        <?= $escaper->escapeHtml(__('Customers to help')) ?></a></p>
+    <?= /* @noEscape */ $block->fetchView($block->getTemplateFile('SMCstylus_Dashboard::alerts/panel.phtml')) ?>
+</div>
