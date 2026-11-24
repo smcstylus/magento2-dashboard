@@ -80,6 +80,33 @@ class Alerts extends DataProvider
     }
 
     /**
+     * Under the block policy a search on name, e-mail or phone (or the keyword search) only looks at newsletter
+     * subscribers, so it cannot confirm the hidden contact details of the others.
+     *
+     * @inheritdoc
+     */
+    public function addFilter(\Magento\Framework\Api\Filter $filter)
+    {
+        if (in_array($filter->getField(), ['name', 'email', 'phone', 'fulltext'], true) && $this->config->getAlertsUnsubscribedPolicy() === 'block') {
+            parent::addFilter($this->filterBuilder->setField('subscribed')->setConditionType('eq')->setValue(1)->create());
+        }
+        parent::addFilter($filter);
+    }
+
+    /**
+     * Under the block policy, sorting by name, e-mail or phone is ignored: the order would hint at the hidden values.
+     *
+     * @inheritdoc
+     */
+    public function addOrder($field, $direction)
+    {
+        if (in_array($field, ['name', 'email', 'phone'], true) && $this->config->getAlertsUnsubscribedPolicy() === 'block') {
+            return;
+        }
+        parent::addOrder($field, $direction);
+    }
+
+    /**
      * @inheritdoc
      */
     public function getConfigData()

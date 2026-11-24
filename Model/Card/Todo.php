@@ -241,7 +241,7 @@ class Todo extends AbstractCard
                     return $l + ['url' => $l['product_id'] ? $this->url->getUrl('catalog/product/edit', ['id' => $l['product_id']]) : null];
                 }, $lines[(int)$r['alert_id']] ?? []),
                 'view_url' => $this->url->getUrl('smcdashboard/alerts/view', ['id' => (int)$r['alert_id']]),
-                'totals' => isset($totals[(int)$r['alert_id']]) ? ['postcode' => $masked ? '' : $totals[(int)$r['alert_id']]['postcode']] + $totals[(int)$r['alert_id']] : null,
+                'totals' => isset($totals[(int)$r['alert_id']]) ? ($masked ? ['postcode' => '', 'city' => ''] : []) + $totals[(int)$r['alert_id']] : null,
             ];
         }
         return [

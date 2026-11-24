@@ -105,11 +105,13 @@ class Diagnosis
      * already translated; url links to the order when there is one. Kept 10 minutes per alert (Braintree is asked).
      *
      * @param array<string, mixed> $a an alert row (raw e-mail, not masked)
+     * @param bool $masked the shop's policy hides this customer's contact details: findings leave out the city, the
+     *     postcode and any e-mail address
      * @return list<array{level: string, text: string, url: string|null}>
      */
-    public function forAlert(array $a): array
+    public function forAlert(array $a, bool $masked = false): array
     {
-        $key = self::CACHE_TAG . '_' . (int)$a['alert_id'] . '_' . md5((string)$a['last_seen_at'] . (string)$a['status']);
+        $key = self::CACHE_TAG . '_' . (int)$a['alert_id'] . '_' . md5((string)$a['last_seen_at'] . (string)$a['status'] . ($masked ? 'm' : ''));
         $hit = $this->cache->load($key);
         if ($hit !== false) {
             return json_decode((string)$hit, true) ?: [];
@@ -121,8 +123,8 @@ class Diagnosis
         foreach ([
             fn() => $this->orders($a, $at, $cart),
             fn() => in_array($a['rule'], ['stuck_payment', 'place_failed', 'payment_pending'], true) ? $this->braintree($a, $context, $at, $cart) : [],
-            fn() => $a['rule'] === 'stuck_shipping' ? $this->shipping($a) : [],
-            fn() => $a['rule'] === 'no_email' ? $this->email($a) : [],
+            fn() => $a['rule'] === 'stuck_shipping' ? $this->shipping($a, $masked) : [],
+            fn() => $a['rule'] === 'no_email' ? $this->email($a, $masked) : [],
         ] as $check) {
             try {
                 $out = array_merge($out, $check());
@@ -211,14 +213,15 @@ class Diagnosis
     }
 
     /** Delivery prices Magento finds now for the cart's address, in the cart's store. */
-    private function shipping(array $a): array
+    private function shipping(array $a, bool $masked): array
     {
         /** @var \Magento\Quote\Api\CartRepositoryInterface $quotes */
         $quotes = $this->objectManager->get(\Magento\Quote\Api\CartRepositoryInterface::class);
         $emulation = $this->objectManager->get(\Magento\Store\Model\App\Emulation::class);
         $quote = $quotes->get((int)$a['quote_id']);
         $address = $quote->getShippingAddress();
-        $where = trim(implode(', ', array_filter([trim($address->getPostcode() . ' ' . $address->getCity()), $address->getCountryId()])));
+        $where = $masked ? (string)$address->getCountryId()
+            : trim(implode(', ', array_filter([trim($address->getPostcode() . ' ' . $address->getCity()), $address->getCountryId()])));
         $emulation->startEnvironmentEmulation((int)$quote->getStoreId(), \Magento\Framework\App\Area::AREA_FRONTEND, true);
         try {
             // in memory only: nothing is saved
@@ -244,7 +247,7 @@ class Diagnosis
     }
 
     /** Why the order confirmation did not leave: e-mails off, the sending job, or the mail log of SMCstylus MailManager. */
-    private function email(array $a): array
+    private function email(array $a, bool $masked): array
     {
         $store = (int)$a['store_id'];
         if (!$this->scopeConfig->isSetFlag('sales_email/order/enabled', ScopeInterface::SCOPE_STORE, $store)) {
@@ -257,7 +260,7 @@ class Diagnosis
             $mail = $db->fetchRow("SELECT status, last_error, attempts, created_at FROM $log WHERE order_id = ? ORDER BY email_id DESC LIMIT 1", [(int)$a['order_id']]);
             if ($mail) {
                 $out[] = $this->finding($mail['last_error'] ? 'bad' : 'info', $mail['last_error']
-                    ? __('The mail server refused the e-mail (%1 attempts): %2', (int)$mail['attempts'], mb_substr((string)$mail['last_error'], 0, 200))
+                    ? __('The mail server refused the e-mail (%1 attempts): %2', (int)$mail['attempts'], mb_substr($masked ? (string)preg_replace('/[^\s<>"\'@]+@[^\s<>"\'@]+/', '•••@•••', (string)$mail['last_error']) : (string)$mail['last_error'], 0, 200))
                     : __('The e-mail log shows it as "%1".', (string)$mail['status']));
             }
         }

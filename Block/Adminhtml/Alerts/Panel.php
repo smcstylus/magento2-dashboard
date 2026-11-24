@@ -109,9 +109,9 @@ class Panel extends Template
         if (!$r) {
             return $this->alert = null;
         }
-        // the checks need the real e-mail, so they run before the masking
-        $r['diagnosis'] = $this->diagnosis->forAlert($r);
         $r['masked'] = $this->config->getAlertsUnsubscribedPolicy() === 'block' && !(int)$r['subscribed'];
+        // the checks need the real e-mail, so they run before the masking (and leave the address out when masked)
+        $r['diagnosis'] = $this->diagnosis->forAlert($r, $r['masked']);
         if ($r['masked']) {
             $r['email'] = Mask::email((string)$r['email']);
             $r['name'] = Mask::name((string)$r['name']);
@@ -121,7 +121,7 @@ class Panel extends Template
         $r['lines'] = $this->lines->forAlerts([$r])[(int)$r['alert_id']] ?? [];
         $r['totals'] = $this->lines->totals([$r])[(int)$r['alert_id']] ?? null;
         if ($r['masked'] && $r['totals'] !== null) {
-            $r['totals']['postcode'] = '';
+            $r['totals']['postcode'] = $r['totals']['city'] = '';
         }
         return $this->alert = $r;
     }

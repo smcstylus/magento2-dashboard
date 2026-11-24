@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.16.1] - 2026-11-24
+
+### Fixed
+- Customers to help, with the block policy for customers not subscribed to the newsletter: the automatic check no longer shows their city and postcode (only the country) nor e-mail addresses inside a mail server error, and the pop-up and page no longer show their city; in the grid, searching or filtering by name, e-mail or phone (and the keyword search) only looks at subscribers, and sorting by those columns is ignored, so the hidden details cannot be guessed.
+
 ## [1.16.0] - 2026-11-24
 
 ### Added

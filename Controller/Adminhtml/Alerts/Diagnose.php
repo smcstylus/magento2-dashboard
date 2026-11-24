@@ -18,6 +18,7 @@ use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Controller\ResultFactory;
 use SMCstylus\Dashboard\Model\Alert\Detector;
 use SMCstylus\Dashboard\Model\Alert\Diagnosis;
+use SMCstylus\Dashboard\Model\Config;
 
 class Diagnose extends Action implements HttpGetActionInterface
 {
@@ -27,17 +28,21 @@ class Diagnose extends Action implements HttpGetActionInterface
     private ResourceConnection $resource;
     /** @var Diagnosis */
     private Diagnosis $diagnosis;
+    /** @var Config */
+    private Config $config;
 
     /**
      * @param Context $context
      * @param ResourceConnection $resource
      * @param Diagnosis $diagnosis
+     * @param Config $config
      */
-    public function __construct(Context $context, ResourceConnection $resource, Diagnosis $diagnosis)
+    public function __construct(Context $context, ResourceConnection $resource, Diagnosis $diagnosis, Config $config)
     {
         parent::__construct($context);
         $this->resource = $resource;
         $this->diagnosis = $diagnosis;
+        $this->config = $config;
     }
 
     /**
@@ -50,6 +55,7 @@ class Diagnose extends Action implements HttpGetActionInterface
             [(int)$this->getRequest()->getParam('id')]
         );
         return $this->resultFactory->create(ResultFactory::TYPE_JSON)->setHeader('Cache-Control', 'no-store', true)
-            ->setData(['findings' => $row ? $this->diagnosis->forAlert($row) : []]);
+            ->setData(['findings' => $row ? $this->diagnosis->forAlert($row,
+                $this->config->getAlertsUnsubscribedPolicy() === 'block' && !(int)$row['subscribed']) : []]);
     }
 }
