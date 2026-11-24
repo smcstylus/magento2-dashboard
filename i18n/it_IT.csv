@@ -744,3 +744,6 @@
 "the security code (CVV) was refused","il codice di sicurezza (CVV) è stato rifiutato"
 "the security code (CVV) was wrong","il codice di sicurezza (CVV) era sbagliato"
 "there was not enough money on the card","non c'erano abbastanza soldi sulla carta"
+"provisional","provvisorio"
+"Green under 10 %, yellow up to 25 %, red above. The last two days are provisional: Google Analytics still assigns their sessions, so they are not in the averages.","Verde sotto il 10 %, giallo fino al 25 %, rosso oltre. Gli ultimi due giorni sono provvisori: Google Analytics sta ancora attribuendo le loro sessioni, quindi non entrano nelle medie."
+"Store View","Vista negozio"

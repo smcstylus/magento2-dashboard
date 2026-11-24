@@ -1121,8 +1121,11 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
         var cols = [{h: ctx.t('grain_' + g)}, {h: ctx.t('unassigned_sessions'), r: 1}, {h: ctx.t('total_sessions'), r: 1}, {h: ctx.t('unassigned_pct'), r: 1}]
             .concat(diag ? [{h: ctx.t('diag_no_session_hit'), r: 1}] : []);
         var cells = rows.map(function (r, i) {
-            return [grainLabel(r.k, g, ctx) + (r.open ? ' <small>· ' + esc(ctx.t('period_open')) + '</small>' : ''),
-                esc(ctx.int(r.unassigned)), esc(ctx.int(r.total)), bar(r.pct, 100, i) + esc(ctx.pct(r.pct))]
+            // 1.16.2: the last two days are provisional (GA4 still attributes them): marked and greyed, colour by share
+            var tag = r.prov ? ' <span class="smcd-chip" style="--c:var(--ink3)">' + esc(ctx.t('provisional')) + '</span>'
+                : (r.open ? ' <small>· ' + esc(ctx.t('period_open')) + '</small>' : '');
+            var val = '<b style="color:' + uColor(r.pct) + (r.prov ? ';opacity:.6' : '') + '">' + esc(ctx.pct(r.pct)) + '</b>';
+            return [grainLabel(r.k, g, ctx) + tag, esc(ctx.int(r.unassigned)), esc(ctx.int(r.total)), bar(r.pct, 100, i) + val]
                 .concat(diag ? [r.diag_pct === null || r.diag_pct === undefined ? '—' : esc(ctx.pct(r.diag_pct))] : []);
         });
         if (/^\d{4}-\d\d-\d\d$/.test(d.marker || '')) {
@@ -1133,6 +1136,24 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
             }
         }
         return table(cols, cells);
+    }
+
+    /** Share of Unassigned sessions: green under 10 %, yellow up to 25 %, red above (thresholds agreed with the shop, 24.11.2026). */
+    function uColor(pct) {
+        return pct < 10 ? 'var(--good)' : (pct <= 25 ? 'var(--warn)' : 'var(--bad)');
+    }
+
+    /** The chart under the list: the share per period of the grain on screen, oldest to newest. */
+    function unassignedChart(sec, d, ctx) {
+        var svg = sec.querySelector('[data-role=uchart]');
+        if (!svg) { return; }
+        var rows = ((d.by || {})[UGRAIN] || []).slice().reverse();
+        charts.fit(svg, ctx.calm, function (z) {
+            charts.lines(svg, ctx.root, Object.assign({buckets: rows.map(function (r) { return r.k; }),
+                series: [{label: ctx.t('unassigned_pct'), values: rows.map(function (r) { return r.pct; })}],
+                label: function (k) { return UGRAIN === 'month' ? ctx.monthName(k) : k.slice(5); },
+                fmt: function (v) { return ctx.pct(v); }, ax: function (v) { return ctx.pct(v); }}, z));
+        });
     }
 
     function unassignedInsight(x, d, ctx) {
@@ -1162,7 +1183,9 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
             return '<button type="button" data-tab="' + g + '"' + (g === UGRAIN ? ' class="on"' : '') + '>' + esc(ctx.t('grain_' + g)) + '</button>';
         }).join('') + '</span></div>' + UGRAINS.map(function (g) {
             return '<div data-grain="' + g + '"' + (g === UGRAIN ? '' : ' hidden') + '>' + unassignedTable(by[g] || [], g, d, ctx) + '</div>';
-        }).join('') + (d.insights || []).map(function (x) { return unassignedInsight(x, d, ctx); }).join('');
+        }).join('') + (d.insights || []).map(function (x) { return unassignedInsight(x, d, ctx); }).join('')
+            + '<div class="smcd-cbox smcd-uchart"><svg data-role="uchart"></svg></div>'
+            + '<p class="smcd-warn" style="color:var(--ink3)">' + esc(ctx.t('unassigned_legend')) + '</p>';
     }
 
     R.traffic = function (sec, d, ctx) {
@@ -1232,7 +1255,9 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
         ctx.tabs(sec.querySelector('[data-role=ugrain]'), function (g) {
             UGRAIN = g;
             sec.querySelectorAll('[data-grain]').forEach(function (n) { n.hidden = n.getAttribute('data-grain') !== g; });
+            unassignedChart(sec, d, ctx);
         });
+        if (tab === 'unassigned' && !d.empty) { unassignedChart(sec, d, ctx); }
     };
 
     R.cloudflare = function (sec, d, ctx) {

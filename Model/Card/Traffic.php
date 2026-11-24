@@ -197,23 +197,25 @@ class Traffic extends AbstractIntegrationCard
             $months[$mo] = ['u' => ($months[$mo]['u'] ?? 0) + $v['u'], 't' => ($months[$mo]['t'] ?? 0) + $v['t']];
         }
         // the newest week/month is the one holding the open day
-        $list = static function (array $g, array $diag = []): array {
+        // 1.16.2: GA4 still attributes sessions for a day or two, so the last two days are provisional (shown, not in the insights)
+        $prov = array_flip(array_slice(array_keys($days), -2));
+        $list = static function (array $g, array $diag = [], array $prov = []): array {
             $out = [];
             $last = array_key_last($g);
             foreach (array_reverse($g, true) as $k => $v) {
                 $out[] = ['k' => (string)$k, 'unassigned' => $v['u'], 'total' => $v['t'], 'pct' => $v['t'] > 0 ? round($v['u'] / $v['t'] * 100, 1) : 0.0,
-                    'open' => $k === $last, 'diag_pct' => $diag[$k] ?? null];
+                    'open' => $k === $last, 'prov' => isset($prov[$k]), 'diag_pct' => $diag[$k] ?? null];
             }
             return $out;
         };
         $marker = $this->config->getGa4UnassignedMarker();
         $marker = $marker !== null && $marker >= array_key_first($days) && $marker <= $open ? $marker : null;
-        return ['by' => ['day' => $list($days, $diag ?? []), 'week' => $list($weeks), 'month' => $list($months)],
-            'marker' => $marker, 'insights' => $this->unassignedInsights(array_slice($days, 0, -1, true), $marker), 'diag' => $diag];
+        return ['by' => ['day' => $list($days, $diag ?? [], $prov), 'week' => $list($weeks), 'month' => $list($months)],
+            'marker' => $marker, 'insights' => $this->unassignedInsights(array_slice($days, 0, -2, true), $marker), 'diag' => $diag];
     }
 
     /**
-     * @param array<string, array{u: int, t: int}> $closed days without the open one, oldest first
+     * @param array<string, array{u: int, t: int}> $closed days without the two provisional ones, oldest first
      * @return array<int, array{key: string, a: ?float, b: ?float, d: ?string}>
      */
     private function unassignedInsights(array $closed, ?string $marker): array

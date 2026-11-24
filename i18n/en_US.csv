@@ -744,3 +744,6 @@
 "the security code (CVV) was refused","the security code (CVV) was refused"
 "the security code (CVV) was wrong","the security code (CVV) was wrong"
 "there was not enough money on the card","there was not enough money on the card"
+"provisional","provisional"
+"Green under 10 %, yellow up to 25 %, red above. The last two days are provisional: Google Analytics still assigns their sessions, so they are not in the averages.","Green under 10 %, yellow up to 25 %, red above. The last two days are provisional: Google Analytics still assigns their sessions, so they are not in the averages."
+"Store View","Store View"

@@ -744,3 +744,6 @@
 "the security code (CVV) was refused","codul de securitate (CVV) a fost refuzat"
 "the security code (CVV) was wrong","codul de securitate (CVV) a fost greșit"
 "there was not enough money on the card","nu erau suficienți bani pe card"
+"provisional","provizoriu"
+"Green under 10 %, yellow up to 25 %, red above. The last two days are provisional: Google Analytics still assigns their sessions, so they are not in the averages.","Verde sub 10 %, galben până la 25 %, roșu peste. Ultimele două zile sunt provizorii: Google Analytics încă le atribuie sesiunile, așa că nu intră în medii."
+"Store View","Store view"

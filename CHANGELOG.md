@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.16.2] - 2026-11-24
+
+### Changed
+- Traffic card, Unassigned tab: the last two days are marked provisional (Google Analytics still assigns their sessions) and left out of the averages and insights; the share is coloured green under 10 %, yellow up to 25 % and red above; the list is taller; a line chart of the share per day, week or month (following the Day / Week / Month switch) sits under the list, with a short legend.
+
 ## [1.16.1] - 2026-11-24
 
 ### Fixed
