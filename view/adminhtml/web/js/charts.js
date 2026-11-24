@@ -79,12 +79,50 @@ define([], function () {
     }
 
     /**
+     * 1.15.0: a chart that grows with its card. The svg sits absolutely in its `.smcd-cbox` wrapper, whose size comes from the
+     * card (flex), never from the svg, so a redraw can never change the card's height (no feedback loop).
+     * draw({W, H, calm}) runs at the wrapper's inner size, and again (calm) whenever the wrapper changes size later:
+     * a row mate rendered taller, a window resize before the debounced rerender().
+     * The first draw waits for the observer's first call (after this frame's layout, before its paint): the cards of the
+     * same batch have set the row's height by then, so the chart is drawn once, with its entrance animation, at its final size.
+     * Without ResizeObserver it draws at once; a wrapper not laid out (0) then gives the chart's default size.
+     */
+    var watched = [];
+    function inPage(b) { return document.documentElement.contains(b); }
+    var boxes = window.ResizeObserver ? new ResizeObserver(function (en) {
+        en.forEach(function (e) {
+            var b = e.target, f = b.smcdFit;
+            // the card drew itself again (sec.innerHTML): the old wrapper is gone, stop watching it
+            if (!f || !inPage(b)) { boxes.unobserve(b); return; }
+            if (b.clientWidth && b.clientHeight && (b.clientWidth !== f.W || b.clientHeight !== f.H)) {
+                f.W = b.clientWidth; f.H = b.clientHeight;
+                f.draw({W: f.W, H: f.H, calm: f.calm});
+                f.calm = true;
+            }
+        });
+    }) : null;
+
+    function fit(svg, calm, draw) {
+        var b = svg.parentNode;
+        if (!boxes) { draw({W: b.clientWidth, H: b.clientHeight, calm: calm}); return; }
+        // a wrapper that was hidden (0×0, never reported again) and then replaced by a re-render is dropped here
+        watched = watched.filter(function (w) {
+            if (inPage(w)) { return true; }
+            boxes.unobserve(w);
+            return false;
+        });
+        b.smcdFit = {W: 0, H: 0, calm: calm, draw: draw};
+        boxes.observe(b);
+        watched.push(b);
+    }
+
+    /**
      * Area chart of the current period with the previous one dashed, crosshair tooltip.
-     * o: {current:[{t,v}], previous:[{t,v}], fmt(v), ax(v), label(t), calm}
+     * o: {current:[{t,v}], previous:[{t,v}], fmt(v), ax(v), label(t), calm, W, H (the wrapper's size; default 720×300)}
      */
     function area(svg, root, o) {
         svg.innerHTML = '';
-        var W = 720, H = 300, L = 46, B = 26, T = 14, cur = o.current, prev = o.previous, n = cur.length;
+        var W = o.W || 720, H = o.H || 300, L = 46, B = 26, T = 14, cur = o.current, prev = o.previous, n = cur.length;
         svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
         if (!n) { return; }
         var all = cur.concat(prev).map(function (p) { return p.v; });
@@ -193,41 +231,84 @@ define([], function () {
 
     /**
      * Dot-matrix map with glowing hubs; mouse wheel zooms, drag pans, double click resets.
-     * o: {countries:[{iso2,name,orders,sales,lon,lat}], viewport, fmtSales(v), ordersLabel(n), calm, dotsUrl}
+     * o: {countries:[{iso2,name,orders,sales,lon,lat}], viewport, fmtSales(v), ordersLabel(n), calm, dotsUrl, W, H (the wrapper's size)}
+     * 1.15.0: with W×H the home view is the whole region, never cropped, and the box's spare height (or width) shows the
+     * land around it: the short axis is extended around the region inside the dot data (lon -180..180, lat -90..90); past
+     * the whole data it is centred and the rest stays empty. Zoom and drag work from that view, double click returns to it.
+     * The viewBox stays 520 wide and takes the box's aspect, so dots and hubs keep their old size per pixel of width.
+     * Without a size it is the old drawing: 520 wide, 220..420 high from the region.
+     * Called again on the same svg (its wrapper resized), it keeps the user's zoom and centre.
      */
+    function squash(v) { return Math.max(0.35, Math.cos((v.max_lat + v.min_lat) / 2 * Math.PI / 180)); }
+    /** Height / width of the old drawing of a region (520 wide, 220..420 high): the map box's floor and the fallback size. */
+    function mapRatio(v) {
+        return Math.max(220, Math.min(420, 520 * (v.max_lat - v.min_lat) / ((v.max_lon - v.min_lon) * squash(v)))) / 520;
+    }
     function map(svg, root, o) {
-        var start = o.viewport, view = Object.assign({}, start), W = 520;
+        if (svg.smcdMap) { svg.smcdMap(o); return; }
+        var start = o.viewport, home = null, view = null, W = 520, boxH = 0;
+        function around(lon, lat, cLon, cLat) {
+            return {min_lon: cLon - lon / 2, max_lon: cLon + lon / 2, min_lat: cLat - lat / 2, max_lat: cLat + lat / 2};
+        }
+        function size(n) {
+            o = n;
+            boxH = o.W && o.H ? W * o.H / o.W : 0;
+            var lon = start.max_lon - start.min_lon, lat = start.max_lat - start.min_lat, a = boxH / W, k = squash(start), old = home;
+            // contain + extend: the region (lon·k wide, lat high) fits the box of aspect a by its long side; the other side
+            // gets `need` degrees around the region, shifted to stay in the data, centred when the data is shorter than that
+            function extend(need, min, max, lo, hi) {
+                var c = need >= hi - lo ? (lo + hi) / 2 : Math.max(lo + need / 2, Math.min(hi - need / 2, (min + max) / 2));
+                return [c - need / 2, c + need / 2];
+            }
+            var e;
+            if (!boxH) {
+                home = Object.assign({}, start);
+            } else if (a >= lat / (lon * k)) {
+                e = extend(lon * k * a, start.min_lat, start.max_lat, -90, 90);
+                home = {min_lon: start.min_lon, max_lon: start.max_lon, min_lat: e[0], max_lat: e[1]};
+            } else {
+                e = extend(lat / (k * a), start.min_lon, start.max_lon, -180, 180);
+                home = {min_lon: e[0], max_lon: e[1], min_lat: start.min_lat, max_lat: start.max_lat};
+            }
+            if (!view) { view = Object.assign({}, home); return; }
+            var z = (view.max_lon - view.min_lon) / (old.max_lon - old.min_lon);
+            view = around((home.max_lon - home.min_lon) * z, (home.max_lat - home.min_lat) * z, (view.min_lon + view.max_lon) / 2, (view.min_lat + view.max_lat) / 2);
+        }
         function render() {
+            // colours read once, before the svg changes: each read after a change forced a style pass of the whole page
+            var col = {muted: css(root, '--muted'), a1: css(root, '--a1'), a2: css(root, '--a2'), bg: css(root, '--bg')};
             svg.innerHTML = '';
             var lonSpan = view.max_lon - view.min_lon, latSpan = view.max_lat - view.min_lat;
-            var mid = (view.max_lat + view.min_lat) / 2 * Math.PI / 180;
-            var H = Math.round(Math.max(220, Math.min(420, W * latSpan / (lonSpan * Math.max(0.35, Math.cos(mid))))));
+            var H = boxH || Math.round(W * mapRatio(view));
             svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
             var px = function (lon) { return (lon - view.min_lon) / lonSpan * W; };
             var py = function (lat) { return (view.max_lat - lat) / latSpan * H; };
-            var step = 7, dots = el('g', {}, svg), muted = css(root, '--muted');
+            // the dots are one path of round zero-length strokes (3 wide = the old r 1.5 circles): a tall box holds thousands
+            // of them and one element per dot made every zoom/drag frame slow
+            var step = 7, d = [];
             for (var X = step / 2; X < W; X += step) {
                 for (var Y = step / 2; Y < H; Y += step) {
                     var lon = view.min_lon + X / W * lonSpan, lat = view.max_lat - Y / H * latSpan;
-                    if (landAt(lon, lat)) { el('circle', {cx: X.toFixed(1), cy: Y.toFixed(1), r: 1.5, fill: muted}, dots); }
+                    if (landAt(lon, lat)) { d.push('M' + X.toFixed(1) + ' ' + Y.toFixed(1) + 'h0'); }
                 }
             }
+            el('path', {d: d.join(''), stroke: col.muted, 'stroke-width': 3, 'stroke-linecap': 'round', fill: 'none'}, svg);
             var defs = el('defs', {}, svg), uid = 'm' + Math.random().toString(36).slice(2, 8);
             var rg = el('radialGradient', {id: uid}, defs);
-            el('stop', {offset: 0, 'stop-color': css(root, '--a1'), 'stop-opacity': 0.55}, rg);
-            el('stop', {offset: 1, 'stop-color': css(root, '--a1'), 'stop-opacity': 0}, rg);
+            el('stop', {offset: 0, 'stop-color': col.a1, 'stop-opacity': 0.55}, rg);
+            el('stop', {offset: 1, 'stop-color': col.a1, 'stop-opacity': 0}, rg);
             var maxSales = Math.max.apply(null, o.countries.map(function (c) { return c.sales; }).concat([1]));
             o.countries.forEach(function (c, idx) {
                 if (c.lon === null) { return; }
                 var X = px(c.lon), Y = py(c.lat), R = 10 + 26 * Math.sqrt(c.sales / maxSales);
                 if (X < -R || X > W + R || Y < -R || Y > H + R) { return; }
                 el('circle', {cx: X, cy: Y, r: R * 1.6, fill: 'url(#' + uid + ')'}, svg);
-                var ring = el('circle', {cx: X, cy: Y, r: 5, fill: 'none', stroke: css(root, '--a2'), 'stroke-width': 1.5}, svg);
+                var ring = el('circle', {cx: X, cy: Y, r: 5, fill: 'none', stroke: col.a2, 'stroke-width': 1.5}, svg);
                 if (!o.calm) {
                     el('animate', {attributeName: 'r', from: 5, to: R, dur: '2.6s', begin: (idx * 0.4 % 2.6) + 's', repeatCount: 'indefinite'}, ring);
                     el('animate', {attributeName: 'opacity', from: 0.9, to: 0, dur: '2.6s', begin: (idx * 0.4 % 2.6) + 's', repeatCount: 'indefinite'}, ring);
                 }
-                el('circle', {cx: X, cy: Y, r: 5, fill: css(root, '--a2'), stroke: css(root, '--bg'), 'stroke-width': 2}, svg);
+                el('circle', {cx: X, cy: Y, r: 5, fill: col.a2, stroke: col.bg, 'stroke-width': 2}, svg);
                 var hit = el('circle', {cx: X, cy: Y, r: Math.max(R, 12), fill: 'transparent', style: 'cursor:pointer'}, svg);
                 hit.addEventListener('mousemove', function (e) { showTip(e, '<b>' + esc(c.name) + '</b><br>' + esc(o.fmtSales(c.sales)) + ' · ' + esc(o.ordersLabel(c.orders))); });
                 hit.addEventListener('mouseleave', hideTip);
@@ -235,7 +316,11 @@ define([], function () {
         }
         function zoom(f, cx, cy) {
             var lonSpan = view.max_lon - view.min_lon, latSpan = view.max_lat - view.min_lat;
-            var nl = Math.min(360, Math.max(8, lonSpan * f)), nt = Math.min(170, Math.max(5, latSpan * f));
+            // one factor for both spans keeps the box's aspect; zoom out up to the whole globe's width (a tall box then
+            // shows empty space past the poles; the bound never turns a zoom out into a zoom in); zoom in down to 8° of
+            // longitude / 5° of latitude
+            f = Math.max(Math.min(f, Math.max(360 / lonSpan, 1)), 8 / lonSpan, 5 / latSpan);
+            var nl = lonSpan * f, nt = latSpan * f;
             var lon = view.min_lon + cx * lonSpan, lat = view.max_lat - cy * latSpan;
             view = {min_lon: lon - cx * nl, max_lon: lon - cx * nl + nl, max_lat: lat + cy * nt, min_lat: lat + cy * nt - nt};
             render();
@@ -256,13 +341,12 @@ define([], function () {
             if (!frame) { frame = requestAnimationFrame(function () { frame = 0; render(); }); }
         });
         svg.addEventListener('pointerup', function () { drag = null; svg.style.cursor = 'grab'; });
-        svg.addEventListener('dblclick', function () { view = Object.assign({}, start); render(); });
+        svg.addEventListener('dblclick', function () { view = Object.assign({}, home); render(); });
         svg.style.cursor = 'grab';
         svg.style.touchAction = 'none';
-        if (land) {
-            render();
-            return;
-        }
+        svg.smcdMap = function (n) { size(n); if (land) { render(); } };
+        svg.smcdMap(o);
+        if (land) { return; }
         fetch(o.dotsUrl).then(function (r) { return r.json(); }).then(function (d) {
             land = {step: d.step, w: d.w, h: d.h, bits: atob(d.bits)};
             render();
@@ -360,10 +444,10 @@ define([], function () {
         });
     }
 
-    /** Several lines on one axis (same unit), points with tooltips. o: {buckets, series:[{label, values}], fmt, ax, label, calm} */
+    /** Several lines on one axis (same unit), points with tooltips. o: {buckets, series:[{label, values}], fmt, ax, label, calm, W, H (default 1100×280)} */
     function lines(svg, root, o) {
         svg.innerHTML = '';
-        var W = 1100, H = 280, L = 56, T = 14, n = o.buckets.length;
+        var W = o.W || 1100, H = o.H || 280, L = 56, T = 14, n = o.buckets.length;
         svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
         var axis = xAxis(svg, root, o.buckets.map(function (b) { return o.label(b); }), n > 1 ? (W - L - 20) / (n - 1) : W, H), B = axis.B;
         var all = [].concat.apply([], o.series.map(function (se) { return se.values.filter(function (v) { return v !== null; }); }));
@@ -391,5 +475,5 @@ define([], function () {
         });
     }
 
-    return {el: el, esc: esc, css: css, stacked: stacked, versus: versus, lines: lines, showTip: showTip, hideTip: hideTip, area: area, ring: ring, spark: spark, flowLine: flowLine, map: map};
+    return {el: el, esc: esc, css: css, fit: fit, stacked: stacked, versus: versus, lines: lines, showTip: showTip, hideTip: hideTip, area: area, ring: ring, spark: spark, flowLine: flowLine, map: map, mapRatio: mapRatio};
 });

@@ -27,7 +27,7 @@ class SearchConsole extends AbstractCard
     /** The SeoLite page this card summarises: whoever may not open it does not get the card either. */
     public const SEOLITE_ACL = 'SMCstylus_SeoLite::search_console';
     private const TABLE = 'smcstylus_seolite_gsc';
-    private const LIMIT = 10;
+    private const LIMIT = 20;
     /** SeoLite's settings, read by path: the Dashboard must not need SeoLite's classes (it works without the module). */
     private const ON_PATH = 'smc_seolite/search_console/enabled';
     private const CTR_PATH = 'smc_seolite/search_console/opportunity_ctr';

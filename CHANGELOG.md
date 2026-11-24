@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.15.0] - 2026-11-23
+
+### Added
+- To do card: a Customers to help tab with the customers who got stuck and may need a call or an e-mail. Five rules find them: a cart stuck at the payment step (address, delivery and payment method chosen, no order), a cart stuck at shipping (address entered but no delivery price for it), an order placement that started and failed, an order whose confirmation e-mail did not leave, and an online payment still not confirmed (payment methods that are paid later, such as bank transfer, are left out). One alert per customer e-mail for carts, one per order for orders. Each alert shows what happened, the probable cause, how to help, the customer's name, e-mail, phone and newsletter status, and a summary of the cart (checkout step, methods, coupon, items, amount) or a link to the order.
+- Alerts can be marked contacted, then resolved with an outcome (paid with another method or card, ordered on their own, gave up, could not be reached, no action needed, other) and a note (required for Other). An alert closes by itself when the customer orders alone, when the confirmation e-mail leaves or when the payment arrives; an alert still open or contacted closes by itself as No action needed after 14 days without the detector seeing the problem again (the clock runs from the last time it saw the case), and resolved ones are deleted after 180 days (never sooner than the days of carts checked). A Not resolved / All switch and a summary of the last 30 days (cases, helped by us, ordered on their own, with their amounts) sit above the list.
+- New settings group Stores > Configuration > SMCstylus > Dashboard > Customers to Help: detection on or off, what to do with customers not subscribed to the newsletter (warn only, or block: the customer's name, e-mail and phone masked and Mark as contacted refused), the minutes after which each rule fires, the payment methods paid later, how many days of carts to check, and when alerts close or are deleted.
+- Two permissions under To do: Customers to help (see the tab and the count) and Mark alerts as contacted or resolved. The two new permissions are NOT granted automatically (customers' contact details are personal data): administrators see the tab, other roles are granted `Customers to help` (and `Mark alerts as contacted or resolved`) in System > Permissions > User Roles.
+- A cron job every 15 minutes finds and updates the alerts, and the command `bin/magento smcdashboard:alerts` runs it at once (`--dry-run` only prints how many alerts each rule would raise).
+- Now card: a Customers to help count of the new alerts; a click opens the tab in the To do card.
+- Target card, Monthly tab: the year line and the 12-month chart of target against sales (for the stores chosen at the top) beside the ring.
+
+### Changed
+- Card redesign: the cards are bigger, with room for more rows: lists show up to 20 rows instead of 10 (the Details card, Catalog, Money, Reviews, Audience, Stock, To do and Search Console; the Traffic, Cloudflare and Reports lists stay at 10).
+- The cards of a row have the same height and every row fills the width: no gaps between cards, also when cards are hidden or reordered (a card next to a gap is widened to fill it).
+- The default order and widths follow the new layout (totals; sales beside target and KPIs; order flow; Now and insights; Money and To do; sales map and details; then the other cards). Users with a saved card order keep it and must press Reset order (Customise > Reset the card order) to see the new default order.
+- Charts (sales, details, Target, Cloudflare, Reports) and the sales map grow with their card; the map shows the whole region and lists up to 10 countries.
+- Target card: two halves (ring and texts on the left, the chart on the right; one above the other in a narrow card), a 150 px ring on every tab, the store picker in the title row and no inner scrollbar.
+- Customise > Visible rows is now the minimum height of the Now and Money › Today lists: the lists grow with the card and scroll beyond it.
+- Card rows no longer have a fixed 118 px minimum and cards are no longer packed out of order: each card has a minimum height (320 or 420 px) and the cards keep their order.
+
 ## [1.14.0] - 2026-11-23
 
 ### Added

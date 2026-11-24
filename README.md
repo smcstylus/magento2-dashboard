@@ -40,13 +40,14 @@ attention today.
 | --- | --- |
 | 📊 **Everything the old dashboard had** | Lifetime sales, average order, revenue, tax, shipping and quantity, the orders / amounts chart (24 h to 2 years), last orders, bestsellers, most viewed, new and top customers, last and top search terms — plus top categories and products without sales in 90 days; product names open the product on the shop, a pencil opens it in the admin. |
 | 💱 **One currency** | Stores with different base currencies are converted at the rate of the order day (European Central Bank history, Magento rates or your own list); each user picks the currency to read. An Exchange rates tab shows the rate in use, its day and source, the change in 30 days and a trend line. |
-| 🧭 **What needs attention** | Targets by month with a monthly view and forecast (updated with every order, or with the card's refresh button), a year view month by month and each store drawn like the monthly view with a month-by-month chart of target against sales, automatic insights (stuck orders, searches with no result, stock running out, products taking off, abandoned carts), order flow by status, paid orders not shipped. |
+| 🧭 **What needs attention** | Targets by month with a monthly view, forecast and a 12-month chart of target against sales (updated with every order, or with the card's refresh button), a year view month by month and each store drawn like the monthly view, automatic insights (stuck orders, searches with no result, stock running out, products taking off, abandoned carts), order flow by status, paid orders not shipped. |
+| 🤝 **Customers to help** | Every 15 minutes the cron looks for customers who got stuck: a cart stuck at payment or at shipping (no delivery price for the address), an order placement that started and failed, an order whose confirmation e-mail did not leave, an online payment still not confirmed. Each case appears in the To do card's Customers to help tab, and its count on the Now card, with what happened, the probable cause, how to help, the customer's contact and newsletter status and a summary of the cart or a link to the order. Mark it contacted, then resolved with an outcome and a note; a case closes by itself when the customer orders alone. Nothing is ever sent to the customer automatically. |
 | 🗺️ **Where and when** | Today's sales item by item (country, buyer as first name and initial, group, product, quantity, amount) with the day's subtotal, sales map (zoom and drag), buying hours by weekday, top cities, new vs returning customers, coupons, refunds, payment and shipping methods, customer groups, categories. |
 | ⭐ **Reviews** | Reviews to approve, edited in a pop-up (status, store views, texts, star ratings; approve or delete in one click), and scores per store: average stars, 1–5 spread, approved and waiting; with SMCstylus Reviews also the shop reply, verified buyers, helpful votes and photos. |
 | 📈 **Advanced reports** | Sales by store, categories, new vs returning customers, payments, cart-to-order funnel, retention by month, refunds and delivery times over 6 months, 12 months or 3 years. |
 | 🌐 **Traffic and edge (optional)** | Connect Google Analytics 4 for sources and campaigns with their conversion, pages, products viewed / added to cart / bought, the visit-to-purchase funnel, devices, countries, the share of Unassigned sessions by day, week or month (with an optional reference date to compare before and after a tracking change) and visitors right now; connect Cloudflare for traffic, the most requested URLs and those answered 404 or 5xx, cache, security events, real-user speed and errors. With [SMCstylus SeoLite](https://github.com/smcstylus/magento2-seo-lite) installed, a Search Console card shows Google clicks, impressions, CTR and position, the top pages, the opportunities and the top searches, for all store views or one, with a link to SeoLite's Search Console page. |
 | ⚡ **Live and health** | Logged-in customers, active carts (open them to see each cart: products, customer or guest, addresses with masked phone, methods, coupon and how far the checkout went) and orders today, every event of the last 24 hours in a scrolling list with type filters and counts, newest or oldest first and Load more, plus cron, indexers, cache and error reports at a glance. |
-| 🎨 **Made for each user** | Five themes (Aurora, Vision, Mono, Classic, Clear), frame or full screen, animations on or off, a switch per card and the cards in the order you drag them into — saved per admin user. An icon on each card says where its data comes from (Magento, Google Analytics, Search Console or Cloudflare). Roles decide which cards each user may see. |
+| 🎨 **Made for each user** | Five themes (Aurora, Vision, Mono, Classic, Clear), frame or full screen, animations on or off, a switch per card and the cards in the order you drag them into — saved per admin user. The cards of a row always have the same height and every row fills the width, also with cards hidden or reordered; charts and the sales map grow with their card, and most lists show 20 rows. An icon on each card says where its data comes from (Magento, Google Analytics, Search Console or Cloudflare). Roles decide which cards each user may see. |
 
 **Themes**
 
@@ -72,7 +73,7 @@ attention today.
 
 **Lists with a chart**
 
-<a href="media/readme/lists.png"><img src="media/readme/lists.png" alt="The lists card on Last orders: ten orders with customer, items, status and total, and a column chart of the order totals at the bottom (demo data)" width="748"></a>
+<a href="media/readme/lists.png"><img src="media/readme/lists.png" alt="The lists card on Last orders: orders with customer, items, status and total, and a column chart of the order totals at the bottom (demo data)" width="748"></a>
 
 <sub>Last orders, bestsellers, most viewed, top categories, products without sales, customers and search terms each end with a chart of their values (demo data).</sub>
 
@@ -114,7 +115,11 @@ bin/magento cache:flush
 
 After that the admin start page is the new dashboard. Roles that could see the Magento dashboard
 see every card; restrict a role under **System → Permissions → User Roles → SMCstylus Modules →
-Dashboard**.
+Dashboard**. Customers to help has two permissions under To do: **Customers to help** (see the list and the
+count on the Now card) and **Mark alerts as contacted or resolved**. Neither is granted automatically, not even to
+roles that see the To do card: administrators see the tab, and nobody else sees customers' contact details until
+an administrator ticks **Customers to help** (and, to mark alerts, **Mark alerts as contacted or resolved**) for
+their role under To do in **Role Resources**.
 
 **Update:** same commands without the rebuild; cron keeps the statistics current (every 15 minutes,
 plus a nightly pass).
@@ -152,14 +157,33 @@ Save, then press **Test connection**. Keys are stored encrypted and never shown 
 the data once an hour; the first figures appear after the next run. On the Cloudflare Free plan
 some reports (security events, longer ranges) are not available and the card says so.
 
-Each admin user sets theme, layout, animations, live feed, the rows and maximum of the lists (the Now card's
-events and Money › Today) and the cards to show under **Customise** on the dashboard. A setting changed with `bin/magento config:set` reaches the menu
+**Customers to Help** (same page)
+
+| Setting | Default |
+| --- | --- |
+| Detect Customers to Help | Yes (the cron checks every 15 minutes; No stops the detection, the tab says it is turned off and the Now card shows no count) |
+| Customers Not Subscribed to the Newsletter | Warn only (a Not subscribed badge; Block masks their name, e-mail and phone and refuses Mark as contacted) |
+| Cart Stuck at Payment or Shipping After (minutes) | 20 |
+| Failed Order Placement After (minutes) | 10 |
+| Order Confirmation Not Sent After (minutes) | 10 |
+| Payment Still Pending After (minutes) | 30 |
+| Payment Methods Paid Later | checkmo, banktransfer, cashondelivery, purchaseorder (their orders wait for payment on purpose and raise no alert) |
+| Check Carts Changed in the Last (days) | 7 (also how far back the first run looks) |
+| Close Untouched Alerts After (days) | 14 (an alert still open or contacted is closed as No action needed after this many days without the detector seeing the problem again; the clock runs from the last time it saw the case) |
+| Delete Resolved Alerts After (days) | 180 (never fewer than the days of carts checked) |
+
+The alert table keeps a copy of the customer's contact details (name, e-mail, phone) for as long as the alert lives, up to
+the retention settings above (default: resolved alerts 180 days), and deleting the customer in Magento does not remove it;
+lower Delete Resolved Alerts After to keep less (never below the days of carts checked; the module enforces that).
+
+Each admin user sets theme, layout, animations, live feed, the minimum rows and the maximum of the lists (the Now card's
+events and Money › Today; the lists grow with the card and scroll beyond it) and the cards to show under **Customise** on the dashboard. A setting changed with `bin/magento config:set` reaches the menu
 after `bin/magento cache:clean config block_html`.
 
 ## What it does not do
 
-It does not count visitors itself (connect Google Analytics for that), does not change orders
-and does not replace Magento's Reports menu.
+It does not count visitors itself (connect Google Analytics for that), does not change orders,
+does not write to customers (Customers to help only shows who to contact) and does not replace Magento's Reports menu.
 On Adobe Commerce it does not apply role scopes (AdminGws): a role limited to some websites sees all stores.
 
 ## Uninstall
@@ -172,15 +196,16 @@ bin/magento setup:upgrade
 
 The Magento dashboard is back as soon as the module is disabled (or with **Replace the Magento
 Dashboard** set to No). Left behind: the tables `smcstylus_dashboard_daily`,
-`smcstylus_dashboard_rate` and `smcstylus_dashboard_user_pref`, two indexes on `quote.updated_at`
+`smcstylus_dashboard_rate`, `smcstylus_dashboard_user_pref` and `smcstylus_dashboard_alert`, two indexes on `quote.updated_at`
 and `customer_entity.created_at`, and the settings under `smc_dashboard/*`.
 
 ## Where things are
 
 - **Dashboard** (the admin start page) and **SMCstylus Tools → Dashboard** — Open Dashboard, Configuration, Help, About
 - **Stores → Configuration → SMCstylus → Dashboard**
-- **System → Permissions → User Roles → SMCstylus Modules → Dashboard** — one permission per card, plus Active carts under Live activity; the review pop-up also needs Magento's **Marketing → All Reviews**
+- **System → Permissions → User Roles → SMCstylus Modules → Dashboard** — one permission per card, plus Active carts under Live activity and Customers to help / Mark alerts as contacted or resolved under To do; the review pop-up also needs Magento's **Marketing → All Reviews**
 - CLI: `bin/magento smcdashboard:rebuild [--from=Y-m-d] [--to=Y-m-d] [--resume] [--rates]`
+- CLI: `bin/magento smcdashboard:alerts [--dry-run]` — look for customers to help now (`--dry-run` only prints how many each rule would raise)
 - Log: `var/log/smcstylus_dashboard.log`
 
 ## Links

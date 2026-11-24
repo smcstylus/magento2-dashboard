@@ -37,7 +37,10 @@
                             <resource id="SMCstylus_Dashboard::card_money" title="Coupons, refunds, payments, shipping, groups" sortOrder="160"/>
                             <resource id="SMCstylus_Dashboard::card_reviews" title="Reviews (to approve, scores per store)" sortOrder="170"/>
                             <resource id="SMCstylus_Dashboard::card_audience" title="New vs returning, newsletter, cities" sortOrder="180"/>
-                            <resource id="SMCstylus_Dashboard::card_todo" title="To do (unshipped orders, open returns)" sortOrder="190"/>
+                            <resource id="SMCstylus_Dashboard::card_todo" title="To do (unshipped orders, open returns)" sortOrder="190">
+                                <resource id="SMCstylus_Dashboard::card_alerts" title="Customers to help" sortOrder="10"/>
+                                <resource id="SMCstylus_Dashboard::alerts_manage" title="Mark alerts as contacted or resolved" sortOrder="20"/>
+                            </resource>
                             <resource id="SMCstylus_Dashboard::card_traffic" title="Traffic (Google Analytics)" sortOrder="192"/>
                             <resource id="SMCstylus_Dashboard::card_cloudflare" title="Cloudflare" sortOrder="195"/>
                             <resource id="SMCstylus_Dashboard::card_gsc" title="Search Console (Google, needs SMCstylus SeoLite)" sortOrder="197"/>

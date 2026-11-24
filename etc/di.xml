@@ -15,6 +15,7 @@
         <arguments>
             <argument name="commands" xsi:type="array">
                 <item name="smcdashboard_rebuild" xsi:type="object">SMCstylus\Dashboard\Console\Command\Rebuild</item>
+                <item name="smcdashboard_alerts" xsi:type="object">SMCstylus\Dashboard\Console\Command\Alerts</item>
             </argument>
         </arguments>
     </type>

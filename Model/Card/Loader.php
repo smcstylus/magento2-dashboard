@@ -31,8 +31,9 @@ class Loader
     /** Request keys that are not card-specific params. */
     private const OWN = ['card', 'cards', 'period', 'stores', 'currency', 'tab', 'form_key', 'isAjax', 'key', '_', 'fresh'];
 
-    /** card:tab answers never cached (1.10.0: Money > Today changes with every order and is paged). */
-    private const LIVE_TABS = ['money:today'];
+    /** card:tab answers never cached (1.10.0: Money > Today changes with every order and is paged; 1.15.0: To do > Customers
+     * to help carries personal data and depends on the user's ACL, while the cache key has no user). */
+    private const LIVE_TABS = ['money:today', 'todo:alerts'];
 
     /** @var CardPool */
     private CardPool $pool;

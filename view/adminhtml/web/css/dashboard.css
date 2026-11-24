@@ -116,7 +116,7 @@ body:has(.smcd[data-layout="full"]) .page-wrapper::before{display:none}
 .smcd-mtabs button{font-size:12px;padding:5px 10px}
 .smcd[data-theme="vision"] .smcd-pill{background:#fff;box-shadow:0 2px 8px rgba(40,50,90,.12)}
 .smcd[data-theme="mono"] .smcd-pill{background:var(--a1)}
-.smcd[data-theme="mono"] button.on{color:#000}
+.smcd[data-theme="mono"] .smcd-seg button.on,.smcd[data-theme="mono"] .smcd-mtabs button.on{color:#000}
 .smcd[data-theme="clear"] .smcd-pill,.smcd[data-theme="classic"] .smcd-pill{background:#000}
 .smcd[data-theme="classic"] .smcd-pill{background:#514943;border-radius:0}
 .smcd[data-theme="clear"] .smcd-seg button.on,.smcd[data-theme="clear"] .smcd-mtabs button.on,
@@ -136,8 +136,9 @@ body:has(.smcd[data-layout="full"]) .page-wrapper::before{display:none}
 .smcd-menubtn{width:38px;height:38px;place-items:center;border-radius:12px;border:1px solid var(--card-b);background:var(--card);color:var(--ink);font-size:18px;cursor:pointer}
 
 /* ---------- bento ---------- */
-.smcd-bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:minmax(118px,auto);gap:14px;grid-auto-flow:dense}
-.smcd-t{position:relative;background:var(--card);border:1px solid var(--card-b);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);overflow:hidden;min-width:0;opacity:0;transform:translateY(10px);animation:smcd-in .7s var(--ease) forwards;animation-delay:calc(var(--i,0) * 45ms)}
+/* 1.15.0: rows size to content and follow the DOM order (was minmax(118px,auto) + dense, which left holes) */
+.smcd-bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:minmax(0,auto);gap:14px;grid-auto-flow:row}
+.smcd-t{position:relative;background:var(--card);border:1px solid var(--card-b);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);overflow:hidden;min-width:0;display:flex;flex-direction:column;min-height:var(--card-min,0);opacity:0;transform:translateY(10px);animation:smcd-in .7s var(--ease) forwards;animation-delay:calc(var(--i,0) * 45ms)}
 @keyframes smcd-in{to{opacity:1;transform:none}}
 .smcd[data-theme="clear"] .smcd-t{border-width:1.5px}
 .smcd-t h3{font-size:12.5px;font-weight:500;color:var(--ink2);display:flex;align-items:center;gap:8px;justify-content:space-between;margin:0 0 4px;flex-wrap:wrap}
@@ -148,23 +149,26 @@ body:has(.smcd[data-layout="full"]) .page-wrapper::before{display:none}
 .smcd[data-theme="aurora"] .smcd-t:hover::after,.smcd[data-theme="mono"] .smcd-t:hover::after{opacity:1}
 .smcd[data-theme="vision"] .smcd-t::after{background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.7),transparent 45%)}
 .smcd[data-theme="vision"] .smcd-t:hover::after{opacity:1}
+/* 1.15.0 spans = the owner's mockup; only sales spans two rows (target and kpis stack beside it); no align-self:start, every card stretches */
 .smcd-totals{grid-column:span 12}
-.smcd-sales{grid-column:span 6;grid-row:span 3}
-.smcd-target{grid-column:span 3;grid-row:span 2}
-.smcd-insights{grid-column:span 3;grid-row:span 3}
-.smcd-kpis{grid-column:span 3;padding:0}
+.smcd-sales{grid-column:span 6;grid-row:span 2}
+.smcd-target{grid-column:span 6}
+.smcd-insights{grid-column:span 3}
+.smcd-kpis{grid-column:span 6;padding:0}
 /* a message (load error, no data) instead of the two numbers gets the padding of every other card */
 .smcd-kpis:not(:has(.smcd-kpiwrap)){padding:18px 20px}
-.smcd-flow{grid-column:span 7;grid-row:span 2}
-.smcd-map{grid-column:span 5;grid-row:span 3}
-.smcd-details{grid-column:span 7;grid-row:span 4}
-.smcd-stock{grid-column:span 5;grid-row:span 3}
-.smcd-hours{grid-column:span 7;grid-row:span 2}
-.smcd-live{grid-column:span 6;grid-row:span 2}
-.smcd-health{grid-column:span 6;grid-row:span 2}
-.smcd-other{grid-column:span 12}
-.smcd-reports{grid-column:span 12}
-.smcd-traffic,.smcd-cloudflare,.smcd-gsc{grid-column:span 6;align-self:start}
+.smcd-flow{grid-column:span 12}
+.smcd-live{grid-column:span 9}
+.smcd-map{grid-column:span 5}
+.smcd-details{grid-column:span 7}
+.smcd-reviews{grid-column:span 5}
+.smcd-stock{grid-column:span 4}
+.smcd-health{grid-column:span 3}
+.smcd-hours,.smcd-reports,.smcd-other{grid-column:span 12}
+.smcd-money,.smcd-todo,.smcd-traffic,.smcd-gsc,.smcd-audience,.smcd-cloudflare{grid-column:span 6}
+/* minimum heights: large = lists/tables/charts, medium = short blocks, compact (totals, kpis, flow, hours, other) = none */
+.smcd-sales,.smcd-details,.smcd-map,.smcd-money,.smcd-todo,.smcd-traffic,.smcd-cloudflare,.smcd-gsc,.smcd-audience,.smcd-reports,.smcd-reviews,.smcd-stock{--card-min:420px}
+.smcd-live,.smcd-insights,.smcd-health,.smcd-target{--card-min:320px}
 .smcd-gschead{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}
 .smcd-gscstore{padding:5px 28px 5px 10px;font-size:12px;border-radius:10px}
 .smcd-gsclink{font-size:12px;font-weight:500;color:var(--a1);text-decoration:none;white-space:nowrap}
@@ -190,7 +194,6 @@ body:has(.smcd[data-layout="full"]) .page-wrapper::before{display:none}
 .smcd-coh td{text-align:center;padding:8px 4px;border-radius:6px;font-variant-numeric:tabular-nums;animation:smcd-pop .5s var(--ease) backwards}
 .smcd-coh td.lab{text-align:left;color:var(--ink2);background:none}
 @keyframes smcd-pop{from{opacity:0;transform:scale(.85)}}
-.smcd-money,.smcd-reviews,.smcd-audience,.smcd-todo{grid-column:span 6;grid-row:auto;align-self:start}
 .smcd-strip-in{margin:8px 0 0}
 .smcd-strip-in>div{padding:10px 14px}
 .smcd-strip-in small{display:block;font-size:11.5px;color:var(--ink3);margin-top:2px}
@@ -239,7 +242,7 @@ body:has(.smcd[data-layout="full"]) .page-wrapper::before{display:none}
 
 /* target ring */
 .smcd-ring{display:flex;flex-direction:column;align-items:center;margin-top:6px}
-.smcd-ring svg{width:170px;height:170px}
+.smcd-ring svg{width:150px;height:150px}
 .smcd-ring p{text-align:center;font-size:12.5px;color:var(--ink2);margin:6px 0 0;line-height:1.55}
 .smcd-ring b{color:var(--ink);font-weight:600}
 
@@ -271,7 +274,11 @@ body:has(.smcd[data-layout="full"]) .page-wrapper::before{display:none}
 .smcd-leadt .num{font-size:18px}
 
 /* map */
-.smcd-map svg{width:100%;height:auto;display:block;margin-top:4px}
+/* 1.15.0: the map fills its box (.smcd-cbox); the floor is the old drawing of the region (--map-ar = its height/width,
+   from the width only, never from the svg); hubs near the edge stay inside the box */
+.smcd-map{container-type:inline-size}
+.smcd-map .smcd-cbox{min-height:calc(var(--map-ar,.4231) * 100cqw)}
+.smcd-map .smcd-cbox>svg{overflow:hidden}
 .smcd-mrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px;margin-top:8px}
 .smcd-mrow div{font-size:11.5px;color:var(--ink3)}
 .smcd-mrow b{display:block;font-size:15px;color:var(--ink);font-weight:600;margin-top:2px}
@@ -388,14 +395,15 @@ body:has(.smcd[data-layout="full"]) .page-wrapper::before{display:none}
 
 /* responsive */
 @media (max-width:1280px){
+  /* 1.15.0: one card per row except the stock/health pair */
   .smcd-sales{grid-column:span 12;grid-row:auto}
-  .smcd-target,.smcd-insights,.smcd-kpis{grid-column:span 4;grid-row:auto}
-  .smcd-flow,.smcd-map,.smcd-details,.smcd-hours{grid-column:span 12;grid-row:auto}
-  .smcd-stock,.smcd-live,.smcd-health{grid-column:span 6;grid-row:auto}
-  .smcd-money,.smcd-reviews,.smcd-audience,.smcd-todo,.smcd-traffic,.smcd-cloudflare,.smcd-gsc{grid-column:span 12;grid-row:auto}
+  .smcd-target,.smcd-kpis,.smcd-insights,.smcd-live,.smcd-reviews{grid-column:span 12}
+  .smcd-flow,.smcd-map,.smcd-details,.smcd-hours,.smcd-reports,.smcd-other{grid-column:span 12}
+  .smcd-stock,.smcd-health{grid-column:span 6}
+  .smcd-money,.smcd-todo,.smcd-traffic,.smcd-gsc,.smcd-audience,.smcd-cloudflare{grid-column:span 12}
 }
 @media (max-width:760px){
-  .smcd-target,.smcd-insights,.smcd-kpis,.smcd-stock,.smcd-live,.smcd-health{grid-column:span 12}
+  .smcd-bento>.smcd-t{grid-column:span 12}
   .smcd-big{font-size:40px}
   .smcd-two{grid-template-columns:1fr}
   .smcd-hm{grid-template-columns:22px repeat(24,minmax(0,1fr));gap:2px}
@@ -404,6 +412,9 @@ body:has(.smcd[data-layout="full"]) .page-wrapper::before{display:none}
 /* ---------- 1.3.0: title above the tabs, flags, payment icons, stock detail, live refresh, target table ---------- */
 .smcd-t h3 + .smcd-tabs{margin-top:2px}
 .smcd-pane{padding-top:12px}
+/* 1.15.0: the pane takes the rest of the card (the card is a flex column); tables stay at the top, the empty space stays at the bottom, it scrolls only if the card is shorter than its content;
+   no sideways scroll: the full-bleed strips (Audience, Money > Refunds) are cut at the pane edge, which only hides the empty part that bled into the card padding */
+.smcd-pane{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-gutter:stable;padding-right:10px}
 .smcd-flag{display:inline-block;width:16px;height:12px;border-radius:2px;margin-right:7px;vertical-align:-1px;box-shadow:0 0 0 1px rgba(0,0,0,.08);object-fit:cover}
 .smcd-payic{display:inline-grid;place-items:center;width:26px;height:26px;margin-right:9px;border-radius:8px;background:color-mix(in srgb,var(--a1) 10%,transparent);color:var(--a1);font-size:15px;float:left}
 .smcd-sk{flex-wrap:wrap}
@@ -421,16 +432,34 @@ body:has(.smcd[data-layout="full"]) .page-wrapper::before{display:none}
 .smcd-arranging .smcd-bento>[data-card]>*{pointer-events:none;user-select:none}
 .smcd-bento>[data-card].smcd-drag{opacity:.35}
 /* the chart of a list sits at the bottom of the card, whatever the list's length */
-.smcd-bento>[data-card="details"]{display:flex;flex-direction:column}
 .smcd-bento>[data-card="details"]>[data-role=pane],.smcd-bento>[data-card="details"] .smcd-pane{flex:1;display:flex;flex-direction:column}
-.smcd-lchart{display:block;width:100%;height:170px;margin-top:auto;padding-top:14px}
+/* 1.15.0: charts that grow with the card (charts.fit): the wrapper takes the card's free height, the svg fills it absolutely,
+   so the card's height never depends on the svg (no feedback loop); the wrapper's min-height is the chart's floor */
+.smcd-cbox{position:relative;flex:1 1 auto;min-height:160px;margin-top:6px}
+.smcd-cbox>svg{position:absolute;inset:0;width:100%;height:100%;margin:0;overflow:visible}
+.smcd-pane:has(>.smcd-cbox){display:flex;flex-direction:column}
+.smcd-sales,.smcd-reports{container-type:inline-size}
+/* the wide charts keep at least about their old proportions (they used to be sized by width alone): the floor follows the card's WIDTH (cqw), never the svg */
+.smcd-sales .smcd-cbox{min-height:clamp(240px,41.7cqw,480px)}
+.smcd-reports .smcd-cbox{min-height:clamp(220px,27.3cqw,520px)}
+/* the chart under a list: 170 px with its gap as before (156 drawn), grows into free space up to 260 px drawn, the list keeps
+   the rest; the transparent top border is the gap above it, outside the drawing box (clientHeight and inset:0 leave borders out) */
+.smcd-lchart{box-sizing:content-box;flex:1 1 156px;min-height:156px;max-height:260px;margin-top:auto;border-top:14px solid transparent}
 .smcd-lcharts{margin-top:auto;padding-top:6px}
-.smcd-lcharts .smcd-lchart{margin-top:0;padding-top:4px;height:150px}
+.smcd-lcharts .smcd-lchart{height:146px;min-height:0;border-top-width:4px}
 .smcd-bento>[data-card="target"] .smcd-tbl td:first-child{white-space:nowrap}
-/* Target > By store */
-.smcd-tsc{margin:0 0 10px}
+/* 1.15.0: Target in two halves (ring, month and year on the left, the year's chart on the right), side by side when the card is
+   at least 520 px wide (478 px content + 2x20 px padding + 2x1 px border; container query), else one under the other; the card grows with its tab, no inner scroll */
+.smcd-target{container-type:inline-size}
+.smcd-pane:has(>.smcd-t2){display:flex;flex-direction:column}
+.smcd-t2{flex:1 1 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:12px 20px}
+.smcd-t2l,.smcd-t2r{min-width:0}
+.smcd-t2r{display:flex;flex-direction:column}
+.smcd-t2r .smcd-cbox{min-height:180px;margin-top:0}
+@container (min-width:478px){.smcd-t2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+/* the store picker sits on the title row (By store) */
+.smcd-tsc{display:inline-flex}
 .smcd-ts{padding:8px 0;border-top:1px solid var(--card-b)}
-.smcd-tvs{display:block;width:100%;height:auto;margin-top:4px}
 .smcd-tsl{display:grid;grid-template-columns:auto 1fr;gap:0 8px;align-items:baseline;font-size:12.5px;margin:4px 0}
 .smcd-tsl>span{color:var(--ink3)}
 .smcd-tsl>b{text-align:right}
@@ -441,15 +470,9 @@ body:has(.smcd[data-layout="full"]) .page-wrapper::before{display:none}
 .smcd-src{position:absolute;right:10px;bottom:8px;display:flex;gap:5px;font-size:13px;color:var(--ink3);opacity:.55;z-index:2}
 .smcd-src i{cursor:help}
 .smcd-t:hover .smcd-src{opacity:.9}
-/* the Target card keeps its height: long tabs (Annual) scroll inside */
-.smcd-bento>[data-card="target"] .smcd-pane{max-height:300px;overflow-y:auto;scrollbar-width:thin;scrollbar-gutter:stable;padding-right:10px}
 
 /* ---------- 1.8.0 ---------- */
 .smcd-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.smcd-bento>[data-card="target"] .smcd-tsc{margin-bottom:4px}
-.smcd-bento>[data-card="target"] .smcd-tsc+.smcd-ring{margin-top:0}
-.smcd-bento>[data-card="target"] .smcd-tsc+.smcd-ring svg{width:118px;height:118px}
-.smcd-bento>[data-card="target"] .smcd-tsc+.smcd-ring p{margin-top:2px;line-height:1.45}
 /* product links: shop page on the name, admin edit icon on the right */
 .smcd-pn{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .smcd .smcd-ico{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:7px;color:var(--ink3);font-size:14px;text-decoration:none}
@@ -573,19 +596,30 @@ html.smcd-noscroll{overflow:hidden}
 .smcd .smcd-lchip.on b{color:inherit}
 .smcd .smcd-lchip[disabled]{opacity:.45;cursor:default;border-color:var(--card-b)}
 .smcd[data-theme="classic"] .smcd-lchip{border-radius:0}
-.smcd-evlist{position:relative;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable;padding-right:10px}
+/* 1.15.0: the list fills the card and scrolls beyond it; its minimum height (visible rows) is set in JS; with no events the empty note takes its place */
+.smcd-evlist{flex:1 1 0px;position:relative;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable;padding-right:10px}
 .smcd-evlist .smcd-ev:first-child{border-top:0}
+.smcd-evlist:empty{display:none}
 .smcd-evlist:focus-visible,.smcd .smcd-lchip:focus-visible,.smcd .smcd-lnew:focus-visible,.smcd-mtabs button:focus-visible{outline:2px solid var(--a1);outline-offset:2px}
 .smcd-lfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;border-top:1px solid var(--card-b);padding-top:8px}
 .smcd-lfoot:empty{display:none}
 .smcd-lfoot small{font-size:11.5px;color:var(--ink3)}
 .smcd-lfoot .smcd-lmore{margin-left:auto;padding:6px 12px;font-size:12.5px}
 .smcd .smcd-lnew{font:600 11.5px var(--font);padding:4px 10px;border-radius:999px;border:0;background:var(--a1);color:#fff;cursor:pointer;box-shadow:none;margin:0;min-width:0}
-/* 1.10.0: Money > Today — list height set in JS (visible rows), scrolls beyond; subtotal of the whole day under it */
-.smcd-tlist{position:relative;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable;padding-right:10px}
+/* 1.10.0: Money > Today — scrolls beyond its height; subtotal of the whole day under it. 1.15.0: fills the pane (minimum height = visible rows, set in JS) */
+.smcd-pane:has(>.smcd-tlist){display:flex;flex-direction:column}
+.smcd-tlist{flex:1 1 0px;position:relative;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable;padding-right:10px}
 .smcd-tlist:focus-visible{outline:2px solid var(--a1);outline-offset:2px}
 .smcd-tlist .smcd-tbl{margin-top:0}
 .smcd-tlist td:first-child{white-space:nowrap}
 .smcd-tsum{margin:8px 0 0;font-size:12.5px;color:var(--ink2)}
 .smcd-tsum b{color:var(--ink)}
 .smcd-drawer .smcd-dnote{margin:-6px 0 10px;font-size:12px;color:var(--ink3)}
+/* 1.15.0: To do › Customers to help — rule dot, clickable rows, Now card count, pop-up texts */
+.smcd-adot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:7px;vertical-align:1px}
+.smcd-alist tbody tr{cursor:pointer}
+.smcd-alist .smcd-link{color:var(--ink);font-weight:600}
+.smcd-alist small{display:inline-block;margin-top:2px}
+.smcd [data-role="alfilter"]{margin:2px 0 4px}
+.smcd .smcd-lcarts b.smcd-albadge{color:var(--bad)}
+.smcd-alp{margin:4px 0 0;font-size:13px;line-height:1.55;color:var(--ink2);white-space:pre-line}

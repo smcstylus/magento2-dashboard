@@ -20,7 +20,7 @@ use SMCstylus\Dashboard\Model\Rate\Converter;
 
 class Catalog extends AbstractMoneyCard
 {
-    private const LIMIT = 10;
+    private const LIMIT = 20;
     /** The "no sales" window, in local days ending today; independent of the period selector. */
     private const NO_SALES_DAYS = 90;
 

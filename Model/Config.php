@@ -274,6 +274,60 @@ class Config
         return max(5, (int)$this->value('signals/live_poll_seconds'));
     }
 
+    /** 1.15.0: customers to help (alerts), detected by cron. */
+    public function isAlertsEnabled(): bool
+    {
+        return $this->scopeConfig->isSetFlag(self::PREFIX . 'alerts/enabled');
+    }
+
+    /** What happens to alerts of customers not subscribed to the newsletter: warn (default) or block. */
+    public function getAlertsUnsubscribedPolicy(): string
+    {
+        $policy = (string)$this->value('alerts/unsubscribed');
+        return in_array($policy, ['warn', 'block'], true) ? $policy : 'warn';
+    }
+
+    /**
+     * Minutes before a rule raises an alert.
+     *
+     * @param string $key stuck, place_failed, no_email or payment_pending
+     * @throws \InvalidArgumentException for any other key
+     */
+    public function getAlertMinutes(string $key): int
+    {
+        if (!in_array($key, ['stuck', 'place_failed', 'no_email', 'payment_pending'], true)) {
+            throw new \InvalidArgumentException('Unknown alert threshold: ' . $key);
+        }
+        return max(1, (int)$this->value('alerts/' . $key . '_minutes'));
+    }
+
+    public function getAlertCartMaxAgeDays(): int
+    {
+        return max(1, (int)$this->value('alerts/cart_max_age_days'));
+    }
+
+    public function getAlertExpireDays(): int
+    {
+        return max(1, (int)$this->value('alerts/expire_days'));
+    }
+
+    /** Never below the carts' look-back: a resolved row must outlive it, or a handled cart comes back as new. */
+    public function getAlertPurgeDays(): int
+    {
+        return max(1, (int)$this->value('alerts/purge_days'), $this->getAlertCartMaxAgeDays());
+    }
+
+    /**
+     * Payment method codes whose orders wait in pending payment on purpose (no alert).
+     *
+     * @return string[]
+     */
+    public function getAlertOfflineMethods(): array
+    {
+        $codes = array_map(static fn($c) => strtolower(trim($c)), explode(',', (string)$this->value('alerts/offline_methods')));
+        return array_values(array_filter($codes, static fn($c) => $c !== ''));
+    }
+
     public function isGa4Enabled(): bool
     {
         return $this->scopeConfig->isSetFlag(self::PREFIX . 'integrations/ga4_enabled');

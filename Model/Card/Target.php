@@ -67,7 +67,23 @@ class Target extends AbstractCard
         if ($tab === 'stores') {
             return ['tab' => $tab] + $this->byStore($filter);
         }
-        return ['tab' => $tab] + ($tab === 'annual' ? $this->annual($filter, $websiteId) : $this->monthly($filter, $websiteId));
+        if ($tab === 'annual') {
+            return ['tab' => $tab] + $this->annual($filter, $websiteId);
+        }
+        $out = $this->monthly($filter, $websiteId);
+        if (empty($out['empty'])) {
+            // 1.15.0: the chart beside the ring, the year month by month in the ring's scope (one query; only on this tab,
+            // the By store rows carry their own months)
+            $year = (int)$filter->now->format('Y');
+            $targets = [];
+            for ($m = 1; $m <= 12; $m++) {
+                $targets[$m] = $this->config->getMonthlyTarget($websiteId, sprintf('%04d-%02d', $year, $m));
+            }
+            $warnings = $out['warnings'];
+            $out['months'] = $this->months($filter, $year, null, $targets, $warnings);
+            $out['warnings'] = array_values(array_unique($warnings));
+        }
+        return ['tab' => $tab] + $out;
     }
 
     /**
@@ -234,18 +250,20 @@ class Target extends AbstractCard
     }
 
     /**
-     * Every month of the year: its target (null without one) and its net sales (null for the months still to come).
+     * Every month of the year: its target (null without one) and its net sales (null for the months still to come);
+     * one store view ($storeId, 0 = every store) or, with null, the dashboard's store filter (the Monthly tab's scope).
      *
      * @param array<int, float|null> $targets target per month number, in the default display currency
      * @param string[] $warnings
      * @return array<int, array{month: string, target: float|null, sales: float|null}>
      */
-    private function months(Filter $filter, int $year, int $storeId, array $targets, array &$warnings): array
+    private function months(Filter $filter, int $year, ?int $storeId, array $targets, array &$warnings): array
     {
         $current = (int)$filter->now->format('Y') === $year ? (int)$filter->now->format('n') : 12;
         $rows = $this->resource->getConnection()->fetchAll(
             'SELECT day, currency, SUM(grand_total - refunded) amount FROM ' . $this->table('smcstylus_dashboard_daily')
-            . ' WHERE day >= ? AND day <= ?' . ($storeId === 0 ? '' : ' AND store_id = ' . $storeId) . ' GROUP BY day, currency',
+            . ' WHERE day >= ? AND day <= ?' . ($storeId === null ? $this->storeSql($filter, 'store_id') : ($storeId === 0 ? '' : ' AND store_id = ' . $storeId))
+            . ' GROUP BY day, currency',
             [$year . '-01-01', $filter->now->format('Y-m-d')]
         );
         $byMonth = [];

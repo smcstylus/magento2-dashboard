@@ -21,8 +21,12 @@ $cards = $block->allowedCards();
 $details = array_values(array_intersect(['orders', 'products', 'customers', 'search'], $cards));
 $tiles = array_values(array_diff($cards, ['orders', 'products', 'customers', 'search', 'other']));
 if ($details) {
-    array_splice($tiles, (int)array_search('stock', array_merge($tiles, ['stock']), true), 0, ['details']);
+    $tiles[] = 'details';
 }
+// Default order = the owner's mockup (1.15.0); cards not named here follow in Codes::ALL order. 'other' is moved in by the script.
+$order = ['totals', 'sales', 'target', 'kpis', 'flow', 'live', 'insights', 'money', 'todo', 'map', 'details',
+    'traffic', 'gsc', 'audience', 'cloudflare', 'hours', 'reviews', 'stock', 'health', 'reports', 'other'];
+$tiles = array_merge(array_values(array_intersect($order, $tiles)), array_values(array_diff($tiles, $order)));
 ?>
 <div class="smcd" data-role="smc-dashboard"
      data-theme="<?= $escaper->escapeHtmlAttr($prefs['theme']) ?>"
@@ -36,6 +40,7 @@ if ($details) {
         <?php foreach ($tiles as $i => $code): ?>
             <section class="smcd-t smcd-<?= $escaper->escapeHtmlAttr($code) ?>" data-card="<?= $escaper->escapeHtmlAttr($code) ?>"
                      <?= $code === 'details' ? 'data-tabs="' . $escaper->escapeHtmlAttr(implode(',', $details)) . '"' : '' ?>
+                     <?= $code === 'sales' ? 'data-stack="1"' : '' ?>
                      style="--i:<?= (int)$i ?>">
                 <div class="smcd-skel"><i></i><i></i><i></i></div>
             </section>

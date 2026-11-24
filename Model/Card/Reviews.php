@@ -20,7 +20,7 @@ use SMCstylus\Dashboard\Model\Query\StoreScope;
 
 class Reviews extends AbstractCard
 {
-    private const LIMIT = 10;
+    private const LIMIT = 20;
     private const APPROVED = 1;
     private const PENDING = 2;
 

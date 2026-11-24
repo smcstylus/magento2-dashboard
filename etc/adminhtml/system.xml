@@ -142,6 +142,55 @@
                     <comment>Each saved order (new, changed, refunded) recalculates the statistics of its day at once, and the Target card refreshes by itself at the live refresh interval. No: they are recalculated every 15 minutes, or with the card's refresh button.</comment>
                 </field>
             </group>
+            <group id="alerts" translate="label" sortOrder="55" showInDefault="1">
+                <label>Customers to Help</label>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" canRestore="1">
+                    <label>Detect Customers to Help</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Every 15 minutes the cron looks for carts and orders that got stuck and lists them in the To do card.</comment>
+                </field>
+                <field id="unsubscribed" translate="label comment" type="select" sortOrder="20" showInDefault="1" canRestore="1">
+                    <label>Customers Not Subscribed to the Newsletter</label>
+                    <source_model>SMCstylus\Dashboard\Model\Config\Source\UnsubscribedPolicy</source_model>
+                    <comment>Warn only: the alert shows a Not subscribed badge and the contact data stays visible. Block: e-mail and phone are masked and the alert cannot be marked as contacted. Both keep the alert in the list.</comment>
+                </field>
+                <field id="stuck_minutes" translate="label comment" type="text" sortOrder="30" showInDefault="1" canRestore="1">
+                    <label>Cart Stuck at Payment or Shipping After (minutes)</label>
+                    <validate>required-entry validate-digits validate-greater-than-zero</validate>
+                    <comment>Since the last change of a cart with an address, without an order.</comment>
+                </field>
+                <field id="place_failed_minutes" translate="label" type="text" sortOrder="40" showInDefault="1" canRestore="1">
+                    <label>Failed Order Placement After (minutes)</label>
+                    <validate>required-entry validate-digits validate-greater-than-zero</validate>
+                </field>
+                <field id="no_email_minutes" translate="label" type="text" sortOrder="50" showInDefault="1" canRestore="1">
+                    <label>Order Confirmation Not Sent After (minutes)</label>
+                    <validate>required-entry validate-digits validate-greater-than-zero</validate>
+                </field>
+                <field id="payment_pending_minutes" translate="label" type="text" sortOrder="60" showInDefault="1" canRestore="1">
+                    <label>Payment Still Pending After (minutes)</label>
+                    <validate>required-entry validate-digits validate-greater-than-zero</validate>
+                </field>
+                <field id="offline_methods" translate="label comment" type="text" sortOrder="70" showInDefault="1" canRestore="1">
+                    <label>Payment Methods Paid Later</label>
+                    <comment>Payment method codes, comma-separated. Their orders wait in pending payment on purpose and raise no alert. Default: checkmo,banktransfer,cashondelivery,purchaseorder</comment>
+                </field>
+                <field id="cart_max_age_days" translate="label comment" type="text" sortOrder="80" showInDefault="1" canRestore="1">
+                    <label>Check Carts Changed in the Last (days)</label>
+                    <validate>required-entry validate-digits validate-greater-than-zero</validate>
+                    <comment>Older carts are never turned into alerts.</comment>
+                </field>
+                <field id="expire_days" translate="label comment" type="text" sortOrder="90" showInDefault="1" canRestore="1">
+                    <label>Close Untouched Alerts After (days)</label>
+                    <validate>required-entry validate-digits validate-greater-than-zero</validate>
+                    <comment>Alerts nobody handled are closed as No action needed.</comment>
+                </field>
+                <field id="purge_days" translate="label comment" type="text" sortOrder="100" showInDefault="1" canRestore="1">
+                    <label>Delete Resolved Alerts After (days)</label>
+                    <validate>required-entry validate-digits validate-greater-than-zero</validate>
+                    <comment>Customer contact data is not kept longer than this.</comment>
+                </field>
+            </group>
             <group id="integrations" translate="label comment" sortOrder="60" showInDefault="1">
                 <label>Google Analytics and Cloudflare</label>
                 <comment>Optional. Keys and tokens are stored encrypted and are never shown again. Data is fetched by cron once an hour, not when the dashboard opens.</comment>

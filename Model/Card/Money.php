@@ -25,7 +25,7 @@ use SMCstylus\Dashboard\Model\Rate\RateRepository;
 
 class Money extends AbstractMoneyCard
 {
-    private const LIMIT = 10;
+    private const LIMIT = 20;
 
     /** Tabs, the first is the default (1.10.0: Today, the most used). */
     public const TABS = ['today', 'coupons', 'refunds', 'payments', 'shipping', 'groups', 'rates'];

@@ -15,7 +15,7 @@ use SMCstylus\Dashboard\Model\Query\Filter;
 
 class Search extends AbstractCard
 {
-    private const LIMIT = 10;
+    private const LIMIT = 20;
 
     public function code(): string
     {

@@ -15,7 +15,9 @@ use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\App\CacheInterface;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Serialize\Serializer\Json;
+use SMCstylus\Dashboard\Model\Alert\Detector;
 use SMCstylus\Dashboard\Model\Config;
 use SMCstylus\Dashboard\Model\Integration\Realtime;
 use SMCstylus\Dashboard\Model\Integration\Store;
@@ -60,6 +62,8 @@ class Live extends AbstractCard
     private Store $store;
     /** @var LoggerManager */
     private LoggerManager $loggerManager;
+    /** @var AuthorizationInterface */
+    private AuthorizationInterface $authorization;
 
     /**
      * @param ResourceConnection $resource
@@ -73,6 +77,7 @@ class Live extends AbstractCard
      * @param UrlInterface $url
      * @param Store $store
      * @param LoggerManager $loggerManager
+     * @param AuthorizationInterface $authorization
      */
     public function __construct(
         ResourceConnection $resource,
@@ -85,7 +90,8 @@ class Live extends AbstractCard
         Realtime $realtime,
         LoggerManager $loggerManager,
         UrlInterface $url,
-        Store $store
+        Store $store,
+        AuthorizationInterface $authorization
     ) {
         parent::__construct($resource, $periods);
         $this->config = $config;
@@ -97,6 +103,7 @@ class Live extends AbstractCard
         $this->loggerManager = $loggerManager;
         $this->url = $url;
         $this->store = $store;
+        $this->authorization = $authorization;
     }
 
     public function code(): string
@@ -124,7 +131,7 @@ class Live extends AbstractCard
             'orders_today' => $agg['orders_today'],
             'currency' => $filter->currency,
             'cursor' => $this->iso($now),
-        ];
+        ] + $this->alertCount($filter);
         if (!isset($params['feed'])) {
             $from = $this->utc($this->parseAfter((string)($params['after'] ?? ''), $now));
             $events = $this->merge($filter, self::TYPES, $from, $this->utc($now), null, true, self::MAX_EVENTS);
@@ -381,6 +388,22 @@ class Live extends AbstractCard
             'countries_now' => $failed ? [] : $countries,
             'realtime_error' => $failed,
         ];
+    }
+
+    /**
+     * New (open) customer alerts, per request and per user: outside aggregates(), whose cache is shared by all users.
+     * No key at all without ::card_alerts, with alerts off or before setup:upgrade made the table.
+     *
+     * @return array{alerts?: int}
+     */
+    private function alertCount(Filter $filter): array
+    {
+        $db = $this->resource->getConnection();
+        $table = $this->table(Detector::TABLE);
+        if (!$this->authorization->isAllowed('SMCstylus_Dashboard::card_alerts') || !$this->config->isAlertsEnabled() || !$db->isTableExists($table)) {
+            return [];
+        }
+        return ['alerts' => (int)$db->fetchOne("SELECT COUNT(*) FROM $table WHERE status = 'open'" . $this->storeSql($filter, 'store_id'))];
     }
 
     /**

@@ -1,6 +1,6 @@
 <?php
 /**
- * SMCstylus_Dashboard – To do: invoiced orders still not shipped and open return requests.
+ * SMCstylus_Dashboard – To do: invoiced orders still not shipped, open return requests and customers to help (alerts).
  *
  * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
  * @copyright Copyright (c) 2026 Mihai Calin Simion
@@ -13,18 +13,27 @@ namespace SMCstylus\Dashboard\Model\Card;
 
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Module\Manager as ModuleManager;
+use SMCstylus\Dashboard\Model\Alert\Detector;
+use SMCstylus\Dashboard\Model\Alert\Mask;
 use SMCstylus\Dashboard\Model\Config;
 use SMCstylus\Dashboard\Model\Query\Filter;
 use SMCstylus\Dashboard\Model\Query\PeriodResolver;
+use SMCstylus\Dashboard\Model\Rate\Converter;
 
 class Todo extends AbstractCard
 {
-    private const LIMIT = 10;
+    private const LIMIT = 20;
     /** An invoiced order is late when it has waited longer than this. */
     private const UNSHIPPED_DAYS = 2;
     /** SMCstylus_Rma statuses of a request that still needs work (the others are resolved, rejected or canceled). */
     private const RMA_OPEN = "('pending', 'approved', 'received')";
+    /** Alerts: rows shown at most, the summary window, the outcomes counted as "helped by us" and "ordered alone". */
+    private const ALERTS_LIMIT = 50;
+    private const ALERTS_DAYS = 30;
+    private const HELPED = ['paid_other_method', 'paid_other_card'];
+    private const ALONE = 'ordered_alone';
 
     /** @var UrlInterface */
     private UrlInterface $url;
@@ -32,6 +41,10 @@ class Todo extends AbstractCard
     private ModuleManager $modules;
     /** @var Config */
     private Config $config;
+    /** @var AuthorizationInterface */
+    private AuthorizationInterface $authorization;
+    /** @var Converter */
+    private Converter $converter;
 
     /**
      * @param ResourceConnection $resource
@@ -39,18 +52,24 @@ class Todo extends AbstractCard
      * @param UrlInterface $url
      * @param ModuleManager $moduleManager
      * @param Config $config
+     * @param AuthorizationInterface $authorization
+     * @param Converter $converter
      */
     public function __construct(
         ResourceConnection $resource,
         PeriodResolver $periods,
         UrlInterface $url,
         ModuleManager $moduleManager,
-        Config $config
+        Config $config,
+        AuthorizationInterface $authorization,
+        Converter $converter
     ) {
         parent::__construct($resource, $periods);
         $this->url = $url;
         $this->modules = $moduleManager;
         $this->config = $config;
+        $this->authorization = $authorization;
+        $this->converter = $converter;
     }
 
     public function code(): string
@@ -59,11 +78,15 @@ class Todo extends AbstractCard
     }
 
     /**
-     * Both lists are current work, not period-bound.
+     * The lists are current work, not period-bound. The alerts tab is never cached (Loader::LIVE_TABS) and keeps its tab
+     * name in every answer, the denied one included, so no answer of it lands under another tab's cache key.
      */
     public function data(Filter $filter, array $params): array
     {
-        $tab = $this->tab($params, ['unshipped', 'returns']);
+        $tab = $this->tab($params, ['unshipped', 'returns', 'alerts']);
+        if ($tab === 'alerts') {
+            return ['tab' => $tab] + $this->alerts($filter, $params);
+        }
         return ['tab' => $tab] + ($tab === 'returns' ? $this->returns($filter) : $this->unshipped($filter));
     }
 
@@ -144,6 +167,112 @@ class Todo extends AbstractCard
             ];
         }
         return ['count' => (int)$row['n'], 'oldest_days' => (int)$row['n'] > 0 ? $this->daysSince((string)$row['oldest'], $filter) : null, 'items' => $items];
+    }
+
+    /**
+     * Customers to help: the counts, up to 50 alerts (newest detected first; filter "open" = open + contacted, "all" adds
+     * resolved), contact data masked for unsubscribed customers in policy "block", and the summary of the last 30 days.
+     *
+     * @return array<string, mixed>
+     */
+    private function alerts(Filter $filter, array $params): array
+    {
+        if (!$this->authorization->isAllowed('SMCstylus_Dashboard::card_alerts')) {
+            return ['empty' => 'denied'];
+        }
+        if (!$this->config->isAlertsEnabled()) {
+            return ['empty' => 'off'];
+        }
+        $db = $this->resource->getConnection();
+        $table = $this->table(Detector::TABLE);
+        if (!$db->isTableExists($table)) {
+            return ['empty' => 'not_ready'];
+        }
+        $show = ($params['filter'] ?? '') === 'all' ? 'all' : 'open';
+        $policy = $this->config->getAlertsUnsubscribedPolicy();
+        $stores = $this->storeSql($filter, 'a.store_id');
+        $counts = $db->fetchRow("SELECT COALESCE(SUM(a.status IN ('open', 'contacted')), 0) n, COALESCE(SUM(a.status = 'open'), 0) fresh FROM $table a WHERE 1 = 1$stores");
+        $rows = $db->fetchAll(
+            'SELECT a.*, st.code store_code FROM ' . $table . ' a LEFT JOIN ' . $this->table('store') . ' st ON st.store_id = a.store_id WHERE '
+            . ($show === 'all' ? '1 = 1' : "a.status IN ('open', 'contacted')") . $stores . ' ORDER BY a.detected_at DESC, a.alert_id DESC LIMIT ' . self::ALERTS_LIMIT
+        );
+        $items = [];
+        foreach ($rows as $r) {
+            $subscribed = (bool)$r['subscribed'];
+            $masked = $policy === 'block' && !$subscribed;
+            $email = (string)$r['email'];
+            $name = (string)$r['name'];
+            $phone = (string)$r['phone'];
+            $context = json_decode((string)$r['context'], true);
+            $items[] = [
+                'id' => (int)$r['alert_id'],
+                'rule' => (string)$r['rule'],
+                'status' => (string)$r['status'],
+                'outcome' => $r['outcome'] === null ? null : (string)$r['outcome'],
+                'note' => $r['note'] === null ? null : (string)$r['note'],
+                'handled_by' => $r['handled_by'] === null ? null : (string)$r['handled_by'],
+                'handled_at' => $r['handled_at'] === null ? null : $this->isoUtc((string)$r['handled_at']),
+                'auto_resolved' => (bool)$r['auto_resolved'],
+                'detected_at' => $this->isoUtc((string)$r['detected_at']),
+                'last_seen_at' => $this->isoUtc((string)$r['last_seen_at']),
+                'email' => $masked ? Mask::email($email) : $email,
+                'name' => $masked ? Mask::name($name) : $name,
+                'phone' => $masked ? Mask::phone($phone) : $phone,
+                'subscribed' => $subscribed,
+                'masked' => $masked,
+                'amount' => (float)$r['amount'],
+                'currency' => (string)$r['currency'],
+                'store_code' => (string)$r['store_code'],
+                'context' => is_array($context) ? $context : [],
+                // cart alerts have no admin page (Open Source has none for a quote): their context carries the summary
+                'order_url' => !isset(Detector::CART_RULES[$r['rule']]) && $r['order_id'] !== null
+                    ? $this->url->getUrl('sales/order/view', ['order_id' => (int)$r['order_id']]) : null,
+            ];
+        }
+        return [
+            'filter' => $show,
+            'policy' => $policy,
+            'can_manage' => $this->authorization->isAllowed('SMCstylus_Dashboard::alerts_manage'),
+            'count' => (int)$counts['n'],
+            'new' => (int)$counts['fresh'],
+            'items' => $items,
+            'summary' => $this->alertSummary($filter, $table, $stores),
+        ];
+    }
+
+    /**
+     * Last 30 days: cases = alerts detected in the window; helped / alone = alerts resolved in the window with a paid_*
+     * outcome / ordered_alone, with their amounts (at detection) converted on the day of detection.
+     *
+     * @return array<string, mixed>
+     */
+    private function alertSummary(Filter $filter, string $table, string $stores): array
+    {
+        $db = $this->resource->getConnection();
+        $from = $filter->now->modify('-' . self::ALERTS_DAYS . ' days')->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+        $cases = (int)$db->fetchOne("SELECT COUNT(*) FROM $table a WHERE a.detected_at >= ?$stores", [$from]);
+        $groups = ['helped' => [], 'alone' => []];
+        foreach ($db->fetchAll(
+            "SELECT a.outcome, a.amount, a.currency, a.detected_at FROM $table a WHERE a.status = 'resolved' AND a.handled_at >= ? AND "
+            . $db->quoteInto('a.outcome IN (?)', array_merge(self::HELPED, [self::ALONE])) . $stores,
+            [$from]
+        ) as $r) {
+            $groups[$r['outcome'] === self::ALONE ? 'alone' : 'helped'][] = [
+                'day' => substr((string)$r['detected_at'], 0, 10), 'currency' => (string)$r['currency'], 'amount' => (float)$r['amount'],
+            ];
+        }
+        $helped = $this->converter->sum($groups['helped'], $filter->currency);
+        $alone = $this->converter->sum($groups['alone'], $filter->currency);
+        return [
+            'days' => self::ALERTS_DAYS,
+            'cases' => $cases,
+            'helped' => count($groups['helped']),
+            'alone' => count($groups['alone']),
+            'helped_value' => (float)$helped['total'],
+            'alone_value' => (float)$alone['total'],
+            'currency' => $filter->currency,
+            'warnings' => array_values(array_unique(array_merge($helped['warnings'], $alone['warnings']))),
+        ];
     }
 
     private function daysSince(string $utcTime, Filter $filter): float

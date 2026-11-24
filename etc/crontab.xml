@@ -24,5 +24,8 @@
         <job name="smcstylus_dashboard_external" instance="SMCstylus\Dashboard\Cron\FetchExternal" method="execute">
             <schedule>7 * * * *</schedule>
         </job>
+        <job name="smcstylus_dashboard_alerts" instance="SMCstylus\Dashboard\Cron\Alerts" method="execute">
+            <schedule>*/15 * * * *</schedule>
+        </job>
     </group>
 </config>

@@ -21,7 +21,7 @@ use SMCstylus\Dashboard\Model\Query\PeriodResolver;
 
 class Stock extends AbstractCard
 {
-    private const LIMIT = 10;
+    private const LIMIT = 20;
     private const TYPES = "('simple','virtual')";
 
     /** @var Config */

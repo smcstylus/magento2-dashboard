@@ -6,7 +6,7 @@
  * @license   MIT, see the LICENSE file
  * @link      https://github.com/smcstylus/magento2-dashboard
  */
-define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], function (charts, cards) {
+define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards', 'SMCstylus_Dashboard/js/layout'], function (charts, cards, layout) {
     'use strict';
 
     var esc = charts.esc;
@@ -26,6 +26,10 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
         var lastActive = Date.now(), IDLE_MS = 600000;
         // tabs must be an object: PHP sends an empty map as [], and keys set on an array are lost by JSON.stringify
         var state = {period: prefs.period, stores: prefs.stores, currency: prefs.currency, tabs: Object.assign({}, prefs.tabs)};
+        // 1.15.0: a stored To do › Customers to help for a user without ::card_alerts falls back to the first tab
+        if (state.tabs.todo === 'alerts' && !config.canViewAlerts) { delete state.tabs.todo; }
+        // Open / All of Customers to help: kept for the session, not stored per user
+        var alertFilter = 'open';
         var locale = config.locale || 'en-US';
         var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -102,7 +106,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
         }
 
         var ctx = {
-            root: root, urls: config.urls, esc: esc, t: t, th: th, money: money, compact: compact,
+            root: root, urls: config.urls, esc: esc, t: t, th: th, money: money, compact: compact, canViewAlerts: !!config.canViewAlerts,
             int: function (v) { return intF.format(+v || 0); }, num: function (v) { return num2F.format(+v || 0); },
             num1: function (v) { return num1F.format(+v || 0); },
             num4: function (v) { return num4F.format(+v || 0); },
@@ -133,6 +137,10 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
                 if (code === 'gsc') { extra = {tab: tb.split(':')[0], store: tb.split(':')[1] || '0'}; }
                 if (code === 'live') { extra = liveParams(); }
                 if (code === 'money') { extra = moneyParams(); }
+                if (code === 'todo' && tb === 'alerts') {
+                    if (more && more.filter) { alertFilter = more.filter === 'all' ? 'all' : 'open'; }
+                    extra = {tab: tb, filter: alertFilter};
+                }
                 loadCard(sec, code, null, Object.assign(extra, more));
             },
             /** One page of the Now card's list (1.9.0) with the user's settings plus `extra` (before, loaded). */
@@ -279,11 +287,12 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
                 sec.hidden = (prefs.hidden || []).indexOf(code) >= 0;
                 if (sec.hidden) { return; }
                 // reports, the Now card and Money (Today is paged, never cached) carry their own parameters: their own request
-                if (OWN.indexOf(code) >= 0) { ctx.reload(code); return; }
+                if (OWN.indexOf(code) >= 0 || (code === 'todo' && state.tabs.todo === 'alerts')) { ctx.reload(code); return; }
                 batches[SCAN.indexOf(code) >= 0 ? 'scan' : 'fast'].push(code);
                 secs[code] = sec;
                 sec.classList.add('smcd-busy');
             });
+            fillRows(); // the hidden cards are known now, before any card data arrives (first paint without holes)
             loadBatch('fast', batches.fast, secs);
             loadBatch('scan', batches.scan, secs);
             startLive();
@@ -424,11 +433,46 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
             list.map(function (s, i) { return [pos(s, i), s]; }).sort(function (a, b) { return a[0] - b[0]; })
                 .forEach(function (x) { bento().appendChild(x[1]); });
         }
+        function spanOf(v) { var m = /span\s+(\d+)/.exec(v || ''); return m ? +m[1] : 1; }
+        /**
+         * 1.15.0: no row ends in a hole. Clears its own inline spans (data-fill), reads the BASE spans the CSS gives the
+         * visible cards at this width, and widens / un-stacks the cards layout.plan() names. Arrange mode shows the base layout.
+         * Callers run it BEFORE rerender(): the charts measure the card widths.
+         */
+        function fillRows() {
+            var list = Array.prototype.slice.call(sections());
+            function clear() {
+                list.forEach(function (s) {
+                    if (s.getAttribute('data-fill')) { s.style.gridColumn = ''; s.style.gridRow = ''; s.removeAttribute('data-fill'); }
+                });
+            }
+            clear();
+            if (root.classList.contains('smcd-arranging')) { return; }
+            try {
+                var items = [], el = {};
+                list.forEach(function (s) {
+                    var cs = getComputedStyle(s), id = s.getAttribute('data-card');
+                    if (s.hidden || cs.display === 'none') { return; }
+                    el[id] = s;
+                    // `grid-column:span 6` computes as start "span 6" / end "auto": read the span from either side
+                    items.push({id: id, span: spanOf(cs.gridColumnStart + ' ' + cs.gridColumnEnd), rows: spanOf(cs.gridRowStart + ' ' + cs.gridRowEnd),
+                        stack: s.getAttribute('data-stack') === '1'});
+                });
+                var out = layout.plan(items, 12); // the grid has 12 columns at every width
+                Object.keys(out).forEach(function (id) {
+                    var o = out[id], s = el[id];
+                    if (o.span) { s.style.gridColumn = 'span ' + o.span; }
+                    if (o.rows) { s.style.gridRow = o.rows === 2 ? 'span 2' : 'auto'; }
+                    s.setAttribute('data-fill', '1');
+                });
+            } catch (e) { clear(); } // never a blank page: the CSS spans stay
+        }
         function arrange(on) {
             arranging = on;
             root.classList.toggle('smcd-arranging', on);
             sections().forEach(function (s) { s.draggable = on; });
             top();
+            fillRows(); // on: base layout for dragging; off: fill the rows of the new order
             if (!on) { save({order: codes()}); rerender(); }
         }
         function initArrange() {
@@ -527,6 +571,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
             box.querySelector('[data-role=reset-order]').addEventListener('click', function () {
                 applyOrder(firstOrder);
                 save({order: []});
+                fillRows(); // fillRows then rerender
                 rerender();
             });
             box.querySelectorAll('[data-card-switch]').forEach(function (b) {
@@ -536,12 +581,18 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
                     if (!on) { list.push(code); }
                     b.setAttribute('aria-checked', on ? 'true' : 'false');
                     save({hidden: list});
-                    var other = document.querySelector('.smcd-bento > [data-card="other"]');
-                    if (code === 'other' && other) { other.hidden = !on; return; }
-                    if (['orders', 'products', 'customers', 'search'].indexOf(code) >= 0) { details(root.querySelector('[data-card="details"]')); return; }
-                    var sec = root.querySelector('[data-card="' + code + '"]');
-                    if (sec) { sec.hidden = !on; if (on) { if (OWN.indexOf(code) >= 0) { ctx.reload(code); } else { loadCard(sec, code); } } }
+                    var other = document.querySelector('.smcd-bento > [data-card="other"]'), sec = root.querySelector('[data-card="' + code + '"]');
+                    if (code === 'other' && other) {
+                        other.hidden = !on;
+                    } else if (['orders', 'products', 'customers', 'search'].indexOf(code) >= 0) {
+                        details(root.querySelector('[data-card="details"]'));
+                    } else if (sec) {
+                        sec.hidden = !on;
+                        if (on) { if (OWN.indexOf(code) >= 0) { ctx.reload(code); } else { loadCard(sec, code); } }
+                    }
                     if (code === 'live') { startLive(); }
+                    fillRows(); // fillRows then rerender: the widened cards redraw their charts at the new width
+                    rerender();
                 });
             });
         }
@@ -578,7 +629,24 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/cards'], functi
             root.classList.toggle('paused', document.hidden);
             root.querySelectorAll('svg').forEach(function (s) { if (s.pauseAnimations) { document.hidden ? s.pauseAnimations() : s.unpauseAnimations(); } });
         });
-        var resizeTimer;
-        window.addEventListener('resize', function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(rerender, 250); });
+        // fillRows then rerender: the row filling follows the width at once (inline spans beat the media queries), the charts redraw debounced
+        var resizeTimer, frame = 0, bentoW = 0;
+        function relayout() {
+            if (!frame) { frame = requestAnimationFrame(function () { frame = 0; fillRows(); }); }
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(function () { fillRows(); rerender(); }, 250);
+        }
+        window.addEventListener('resize', relayout);
+        ['(max-width:1280px)', '(max-width:760px)'].forEach(function (q) {
+            var mq = window.matchMedia && window.matchMedia(q), on = function () { fillRows(); relayout(); };
+            if (mq && mq.addEventListener) { mq.addEventListener('change', on); } else if (mq && mq.addListener) { mq.addListener(on); }
+        });
+        if (window.ResizeObserver) {
+            // only a width change of the bento (menu, frame/full layout); its height changes with every card render
+            new ResizeObserver(function (en) {
+                var w = Math.round(en[0].contentRect.width);
+                if (w !== bentoW) { if (bentoW) { relayout(); } bentoW = w; }
+            }).observe(bento());
+        }
     };
 });

@@ -19,7 +19,7 @@ use SMCstylus\Dashboard\Model\Rate\Converter;
 
 class Orders extends AbstractCard
 {
-    private const LIMIT = 10;
+    private const LIMIT = 20;
 
     /** @var Converter */
     private Converter $converter;

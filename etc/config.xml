@@ -38,6 +38,18 @@
                 <live_poll_seconds>30</live_poll_seconds>
                 <realtime>1</realtime>
             </signals>
+            <alerts>
+                <enabled>1</enabled>
+                <unsubscribed>warn</unsubscribed>
+                <stuck_minutes>20</stuck_minutes>
+                <place_failed_minutes>10</place_failed_minutes>
+                <no_email_minutes>10</no_email_minutes>
+                <payment_pending_minutes>30</payment_pending_minutes>
+                <cart_max_age_days>7</cart_max_age_days>
+                <expire_days>14</expire_days>
+                <purge_days>180</purge_days>
+                <offline_methods>checkmo,banktransfer,cashondelivery,purchaseorder</offline_methods>
+            </alerts>
         </smc_dashboard>
     </default>
 </config>

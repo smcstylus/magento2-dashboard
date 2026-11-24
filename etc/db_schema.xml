@@ -76,6 +76,43 @@
             <column name="range_key"/>
         </constraint>
     </table>
+    <table name="smcstylus_dashboard_alert" resource="default" engine="innodb" comment="SMCstylus Dashboard customers to help">
+        <column xsi:type="int" name="alert_id" unsigned="true" nullable="false" identity="true" comment="Alert ID"/>
+        <column xsi:type="varchar" name="rule" length="24" nullable="false" comment="Detection rule"/>
+        <column xsi:type="varchar" name="dedupe_key" length="80" nullable="false" comment="cart:quote_id or order:order_id"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store view"/>
+        <column xsi:type="int" name="quote_id" unsigned="true" nullable="true" comment="Quote ID"/>
+        <column xsi:type="int" name="order_id" unsigned="true" nullable="true" comment="Order ID"/>
+        <column xsi:type="varchar" name="email" length="255" nullable="false" comment="Contact email"/>
+        <column xsi:type="varchar" name="name" length="255" nullable="true" comment="Customer name"/>
+        <column xsi:type="varchar" name="phone" length="64" nullable="true" comment="Phone"/>
+        <column xsi:type="smallint" name="subscribed" unsigned="true" nullable="false" default="0" comment="Newsletter subscriber"/>
+        <column xsi:type="decimal" name="amount" scale="4" precision="20" nullable="false" default="0" comment="Cart or order total at detection"/>
+        <column xsi:type="varchar" name="currency" length="3" nullable="false" comment="Currency of the amount"/>
+        <column xsi:type="text" name="context" nullable="true" comment="JSON summary"/>
+        <column xsi:type="varchar" name="status" length="12" nullable="false" default="open" comment="open, contacted or resolved"/>
+        <column xsi:type="varchar" name="outcome" length="24" nullable="true" comment="Outcome"/>
+        <column xsi:type="varchar" name="note" length="500" nullable="true" comment="Admin note"/>
+        <column xsi:type="varchar" name="handled_by" length="64" nullable="true" comment="Admin user name"/>
+        <column xsi:type="datetime" name="handled_at" nullable="true" comment="Handled at (UTC)"/>
+        <column xsi:type="smallint" name="auto_resolved" unsigned="true" nullable="false" default="0" comment="Resolved by the detector"/>
+        <column xsi:type="datetime" name="detected_at" nullable="false" comment="Detected at (UTC)"/>
+        <column xsi:type="datetime" name="last_seen_at" nullable="false" comment="Last seen by the detector (UTC)"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="alert_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="SMCSTYLUS_DASHBOARD_ALERT_DEDUPE_KEY">
+            <column name="dedupe_key"/>
+        </constraint>
+        <index referenceId="SMCSTYLUS_DASHBOARD_ALERT_STATUS_LAST_SEEN_AT" indexType="btree">
+            <column name="status"/>
+            <column name="last_seen_at"/>
+        </index>
+        <index referenceId="SMCSTYLUS_DASHBOARD_ALERT_EMAIL_STATUS" indexType="btree">
+            <column name="email"/>
+            <column name="status"/>
+        </index>
+    </table>
     <!-- Live card polling: range scans on quote.updated_at and customer_entity.created_at (module-owned indexes on core tables) -->
     <table name="quote">
         <index referenceId="SMCSTYLUS_DASHBOARD_QUOTE_UPDATED_AT" indexType="btree">
