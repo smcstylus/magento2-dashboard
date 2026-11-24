@@ -214,6 +214,8 @@ class Todo extends AbstractCard
                 'handled_at' => $r['handled_at'] === null ? null : $this->isoUtc((string)$r['handled_at']),
                 'auto_resolved' => (bool)$r['auto_resolved'],
                 'detected_at' => $this->isoUtc((string)$r['detected_at']),
+                // when it happened (cart's last activity, order's creation); alerts saved before 1.15.1 fall back to detection
+                'happened_at' => $this->isoUtc((string)(is_array($context) && !empty($context['at']) ? $context['at'] : $r['detected_at'])),
                 'last_seen_at' => $this->isoUtc((string)$r['last_seen_at']),
                 'email' => $masked ? Mask::email($email) : $email,
                 'name' => $masked ? Mask::name($name) : $name,

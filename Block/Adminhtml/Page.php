@@ -442,7 +442,7 @@ class Page extends Template
             'al_what' => 'What happened', 'al_cause' => 'Probable cause', 'al_help' => 'How to help', 'al_customer' => 'Customer', 'al_amount' => 'Amount',
             'al_stage' => 'Checkout step', 'al_placing' => 'Placing the order', 'al_open_order' => 'Open the order',
             'al_mark_contacted' => 'Mark as contacted', 'al_mark_resolved' => 'Mark as resolved', 'al_outcome' => 'Outcome', 'al_note' => 'Note',
-            'al_save' => 'Save','al_handled_by' => 'Handled by %1, %2', 'al_auto' => 'Resolved automatically',
+            'al_save' => 'Save','al_handled_by' => 'Handled by %1, %2', 'al_auto' => 'Resolved automatically', 'al_happened' => 'Last activity', 'al_detected' => 'Detected',
             'al_o_paid_other_method' => 'Paid with another method (transfer, proforma)', 'al_o_paid_other_card' => 'Paid with another card',
             'al_o_ordered_alone' => 'Ordered on their own', 'al_o_gave_up' => 'Gave up', 'al_o_unreachable' => 'Could not be reached',
             'al_o_no_action_needed' => 'No action needed', 'al_o_other' => 'Other (write a note)',

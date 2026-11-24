@@ -135,6 +135,7 @@ class Detector
                         'payment' => (string)$r['payment'],
                         'coupon' => (string)$r['coupon_code'],
                         'items' => (int)$r['items_count'],
+                        'at' => (string)$r['updated_at'],
                     ],
                     'updated_at' => (string)$r['updated_at'],
                 ];
@@ -235,7 +236,7 @@ class Detector
         $soa = $this->table('sales_order_address');
         $rows = $db->fetchAll(
             'SELECT o.entity_id, o.store_id, o.state, o.status, o.increment_id, o.customer_email, o.customer_firstname, o.customer_lastname,
-                o.base_grand_total, o.base_currency_code, p.method, a.email a_email, a.firstname a_firstname, a.lastname a_lastname, a.telephone a_telephone
+                o.base_grand_total, o.base_currency_code, o.created_at, p.method, a.email a_email, a.firstname a_firstname, a.lastname a_lastname, a.telephone a_telephone
              FROM ' . $this->table('sales_order') . ' o
              LEFT JOIN ' . $this->table('sales_order_payment') . " p ON p.parent_id = o.entity_id
              LEFT JOIN $soa a ON a.entity_id = (SELECT MIN(x.entity_id) FROM $soa x WHERE x.parent_id = o.entity_id AND x.address_type = 'billing')
@@ -255,7 +256,8 @@ class Detector
                 + $contact + [
                     'amount' => (float)$r['base_grand_total'],
                     'currency' => (string)$r['base_currency_code'],
-                    'context' => ['status' => (string)$r['status'], 'payment' => (string)$r['method'], 'increment_id' => (string)$r['increment_id']],
+                    'context' => ['status' => (string)$r['status'], 'payment' => (string)$r['method'], 'increment_id' => (string)$r['increment_id'],
+                        'at' => (string)$r['created_at']],
                 ];
         }
         return array_values($out);

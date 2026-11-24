@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.15.1] - 2026-11-24
+
+### Fixed
+- To do card, Customers to help: the list showed when the alert was detected, so every alert appeared as a few minutes old after the first detector run. It now shows when it happened (the cart's last activity, or when the order was placed), and the alert's pop-up shows both Last activity and Detected. Alerts saved before this version get the time at the detector's next run.
+
 ## [1.15.0] - 2026-11-23
 
 ### Added

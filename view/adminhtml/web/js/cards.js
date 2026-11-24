@@ -929,7 +929,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
                     return ['<i class="smcd-adot" style="--c:' + (AL_COLOR[it.rule] || 'var(--muted)') + '" aria-hidden="true"></i><button type="button" class="smcd-link" data-alert="'
                         + esc(it.id) + '">' + esc(ctx.t('al_' + it.rule + '_title')) + '</button><br><small>' + esc(ctx.t('al_' + it.rule + '_cause')) + '</small>',
                         esc(it.name || it.email) + '<br>' + alSub(it, ctx),
-                        alStatus(it, ctx) + '<br><small>' + esc(ctx.ago(it.detected_at)) + '</small>',
+                        alStatus(it, ctx) + '<br><small>' + esc(ctx.ago(it.happened_at || it.detected_at)) + '</small>',
                         '<b>' + esc(ctx.money(it.amount, it.currency)) + '</b><br><small>' + esc(String(it.store_code || '').toUpperCase()) + '</small>'];
                 })) + '</div>' : empty(ctx, 'al_none'));
     }
@@ -941,7 +941,7 @@ define(['SMCstylus_Dashboard/js/charts', 'SMCstylus_Dashboard/js/popups'], funct
             ? '<a href="mailto:' + esc(it.email) + '">' + esc(it.email) + '</a>' : esc(it.email || '—');
         var facts = [['al_stage', c.stage ? ctx.t(AL_STAGE[c.stage] || c.stage) : ''], ['order', c.increment_id ? '#' + c.increment_id : ''], ['status', c.status],
             ['shipping_method', c.shipping], ['payment_method', c.payment], ['coupon', c.coupon], ['items', c.items ? ctx.int(c.items) : ''],
-            ['al_amount', ctx.money(it.amount, it.currency)], ['store', String(it.store_code || '').toUpperCase()], ['created', ctx.dateTime(it.detected_at)]];
+            ['al_amount', ctx.money(it.amount, it.currency)], ['store', String(it.store_code || '').toUpperCase()], ['al_happened', ctx.dateTime(it.happened_at || it.detected_at)], ['al_detected', ctx.dateTime(it.detected_at)]];
         var done = [it.auto_resolved ? ctx.t('al_auto') : (it.handled_by ? ctx.t('al_handled_by', it.handled_by, ctx.dateTime(it.handled_at)) : ''),
             it.outcome ? ctx.t('al_o_' + it.outcome) : ''].filter(Boolean).join(' · ');
         var html = [['al_what', 'what'], ['al_cause', 'cause'], ['al_help', 'steps']].map(function (x) {
