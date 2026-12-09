@@ -213,6 +213,7 @@ and `customer_entity.created_at`, and the settings under `smc_dashboard/*`.
 - Repository: <https://github.com/smcstylus/magento2-dashboard>
 - Changelog: [CHANGELOG.md](CHANGELOG.md)
 - Issues: <https://github.com/smcstylus/magento2-dashboard/issues>
+- Packagist: <https://packagist.org/packages/smcstylus/module-dashboard>
 
 ## License
 
