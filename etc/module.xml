@@ -3,15 +3,15 @@
 /**
  * SMCstylus_Dashboard – Module Declaration.
  *
- * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
- * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @author    Mihai-Călin SIMION <smcstylus@gmail.com> | https://www.smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai-Călin SIMION
  * @license   MIT, see the LICENSE file
  * @link      https://github.com/smcstylus/magento2-dashboard
  */
 -->
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
-    <module name="SMCstylus_Dashboard" setup_version="1.16.2">
+    <module name="SMCstylus_Dashboard" setup_version="1.16.3">
         <sequence>
             <module name="Magento_Backend"/>
             <module name="Magento_Sales"/>

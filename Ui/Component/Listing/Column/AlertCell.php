@@ -3,8 +3,8 @@
  * SMCstylus_Dashboard – Cells of the Customers to help grid (1.16.0): the problem (pop-up link + own-page icon),
  * the status chip and the amount in its currency. Filters and sorting still work on the raw values.
  *
- * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
- * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @author    Mihai-Călin SIMION <smcstylus@gmail.com> | https://www.smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai-Călin SIMION
  * @license   MIT, see the LICENSE file
  * @link      https://github.com/smcstylus/magento2-dashboard
  */

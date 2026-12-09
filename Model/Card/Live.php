@@ -2,8 +2,8 @@
 /**
  * SMCstylus_Dashboard – Right now: customers online, open carts, today's orders and the events of the last 24 hours (paged) or since the last poll. Never cached.
  *
- * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
- * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @author    Mihai-Călin SIMION <smcstylus@gmail.com> | https://www.smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai-Călin SIMION
  * @license   MIT, see the LICENSE file
  * @link      https://github.com/smcstylus/magento2-dashboard
  */

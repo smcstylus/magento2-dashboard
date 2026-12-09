@@ -3,8 +3,8 @@
  * SMCstylus_Dashboard – Catalog queries: sales by category and products without sales. Since 1.8.0 not a card of its own: the
  * lists card (Products) shows them as its Top categories and No sales tabs, Advanced reports uses the category values.
  *
- * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
- * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @author    Mihai-Călin SIMION <smcstylus@gmail.com> | https://www.smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai-Călin SIMION
  * @license   MIT, see the LICENSE file
  * @link      https://github.com/smcstylus/magento2-dashboard
  */

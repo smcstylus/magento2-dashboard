@@ -3,8 +3,8 @@
  * SMCstylus_Dashboard – Customers to help (1.15.0): the five detection rules and the life of the alert rows
  * (detect, refresh the newsletter flag, auto-resolve, expire, purge).
  *
- * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
- * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @author    Mihai-Călin SIMION <smcstylus@gmail.com> | https://www.smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai-Călin SIMION
  * @license   MIT, see the LICENSE file
  * @link      https://github.com/smcstylus/magento2-dashboard
  */

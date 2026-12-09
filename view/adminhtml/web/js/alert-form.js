@@ -2,8 +2,8 @@
  * SMCstylus_Dashboard – The marks form of one alert (1.16.0): contacted, or resolved with an outcome and a note
  * (required for Other). Posts to alert/save; in the grid's pop-up it tells the grid to reload, on the page it reloads.
  *
- * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
- * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @author    Mihai-Călin SIMION <smcstylus@gmail.com> | https://www.smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai-Călin SIMION
  * @license   MIT, see the LICENSE file
  * @link      https://github.com/smcstylus/magento2-dashboard
  */

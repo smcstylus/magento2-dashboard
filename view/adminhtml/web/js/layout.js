@@ -12,8 +12,8 @@
  * Known limitation: a hole under a 1-row card beside a non-stack 2-row card, or right of a 2-row card whose
  * lower row is taken, is not filled; the stack rule keeps sales out of both cases.
  *
- * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
- * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @author    Mihai-Călin SIMION <smcstylus@gmail.com> | https://www.smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai-Călin SIMION
  * @license   MIT, see the LICENSE file
  * @link      https://github.com/smcstylus/magento2-dashboard
  */
