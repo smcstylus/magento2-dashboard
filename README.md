@@ -121,7 +121,7 @@ roles that see the To do card: administrators see the tab, and nobody else sees 
 an administrator ticks **Customers to help** (and, to mark alerts, **Mark alerts as contacted or resolved**) for
 their role under To do in **Role Resources**.
 
-**Update:** same commands without the rebuild; cron keeps the statistics current (every 15 minutes,
+**Update:** `composer update smcstylus/module-dashboard`, then the same `bin/magento` commands without `module:enable` and the rebuild; cron keeps the statistics current (every 15 minutes,
 plus a nightly pass).
 
 ## Configuration
